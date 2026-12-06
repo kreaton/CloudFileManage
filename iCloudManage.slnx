@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="ICloudManage.Cli/ICloudManage.Cli.csproj" />
+  <Project Path="ICloudManage.Core/ICloudManage.Core.csproj" />
+  <Project Path="ICloudManage.Tests/ICloudManage.Tests.csproj" />
+</Solution>
