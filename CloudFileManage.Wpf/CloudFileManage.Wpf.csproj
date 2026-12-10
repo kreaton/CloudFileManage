@@ -12,7 +12,12 @@
     <Product>CloudFileManage</Product>
     <Authors>Per Hejndorf</Authors>
     <Copyright>Copyright © 2026 Per Hejndorf</Copyright>
+    <ApplicationIcon>Assets\CloudFileManage.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\CloudFileManage.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\CloudFileManage.Core\CloudFileManage.Core.csproj" />

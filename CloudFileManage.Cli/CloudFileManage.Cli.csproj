@@ -12,6 +12,7 @@
     <Product>CloudFileManage</Product>
     <Authors>Per Hejndorf</Authors>
     <Copyright>Copyright © 2026 Per Hejndorf</Copyright>
+    <ApplicationIcon>..\CloudFileManage.Wpf\Assets\CloudFileManage.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

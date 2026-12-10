@@ -1,4 +1,4 @@
-# CloudFileManage
+# <img src="CloudFileManage.Wpf/Assets/CloudFileManage-256.png" width="40" align="top" alt=""> CloudFileManage
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Windows](https://img.shields.io/badge/platform-Windows-lightgrey)
@@ -46,8 +46,8 @@ dotnet publish CloudFileManage.Wpf -c Release -r win-x64 --self-contained -p:Pub
 
 `CloudFileManage.Wpf.exe` opens on your iCloud Photos folder (or iCloud Drive) and scans it at once; scanning downloads nothing. The tiles at the top show how many files are cloud-only, on this PC, pinned and not uploaded yet.
 
-- **Files** lists every file with its state, size and date. Filter by state, or by name with wildcards such as `*.mov, *.mp4`. **Free selected** and **Free all shown** remove local copies, like `free --apply`. Pinned files are left alone, and both ask before doing anything.
-- **Copy to another folder** is `sync`. Choose the mirror folder and options (they match the `sync` options below), then press **Preview** to see the plan, which changes nothing. **Start copying** shows what it will do and asks before it starts. While it runs, the plan's *Result* column fills in, the progress bar shows how far it has got, and **Stop** stops after the current file. Each run writes a CSV log to `%LOCALAPPDATA%\CloudFileManage\logs`.
+- **Files** lists every file with its name, state, size and date. The state is a cloud: **blue** means only in iCloud, **red** means downloaded to this PC (hover over it for details, such as pinned or not uploaded yet). Filter by state, or by name with wildcards such as `*.mov, *.mp4`. **Free selected** and **Free all shown** remove local copies, like `free --apply`. Pinned files are left alone, and both ask before doing anything.
+- **Copy to another folder** is `sync`. Choose the mirror folder and options (they match the `sync` options below), then press **Preview** to see the plan, which changes nothing. The plan lists the same name, state, size and date columns, followed by the action, the reason and the result. **Start copying** shows what it will do and asks before it starts. While it runs, the plan's *Result* column fills in, the progress bar shows how far it has got, and **Stop** stops after the current file. Each run writes a CSV log to `%LOCALAPPDATA%\CloudFileManage\logs`.
 
 The window remembers its folders and options in `%LOCALAPPDATA%\CloudFileManage\settings.json`.
 
@@ -188,6 +188,7 @@ Ctrl+C stops after the current file, and so does a missing drive or 10 failures 
 | `CloudFileManage.Core` | Placeholder states and Cloud Files API calls (`CloudFiles`), scanning and status (`FileScanner`, `FolderStatus`), the sync plan and its safety rules (`SyncPlanner`, `SyncPreparer`) and its execution (`SyncRunner`). |
 | `CloudFileManage.Cli` | The `CloudFileManage` command. |
 | `CloudFileManage.Wpf` | The window (WPF). |
+| `tools/make-icon.ps1` | Renders the app icon (`CloudFileManage.Wpf/Assets`) from the same cloud shape the lists use: `pwsh -STA tools/make-icon.ps1`. |
 | `CloudFileManage.Tests` | xUnit tests: `dotnet test`. |
 
 ## License

@@ -1,7 +1,7 @@
 <Window x:Class="CloudFileManage.Wpf.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="CloudFileManage" Width="1100" Height="780" MinWidth="820" MinHeight="560"
+        Title="CloudFileManage" Icon="Assets/CloudFileManage.ico" Width="1100" Height="780" MinWidth="820" MinHeight="560"
         WindowStartupLocation="CenterScreen" FontSize="13"
         Loaded="OnLoaded" Closing="OnClosing">
     <Grid Margin="12">
@@ -75,22 +75,28 @@
                                 ToolTip="Remove the local copy of every listed file that is on this PC. They stay in iCloud." />
                         <Button DockPanel.Dock="Right" x:Name="FreeSelectedButton" Content="Free selected" Click="OnFreeSelected"
                                 ToolTip="Remove the local copy of the selected files. They stay in iCloud and download again when opened." />
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center">
+                            <Viewbox Width="18" Height="14">
+                                <Path Data="{StaticResource CloudGeometry}" Fill="#1E88E5" Width="24" Height="24" />
+                            </Viewbox>
+                            <TextBlock Text="cloud only" Margin="4,0,12,0" Foreground="#606060" />
+                            <Viewbox Width="18" Height="14">
+                                <Path Data="{StaticResource CloudGeometry}" Fill="#E53935" Width="24" Height="24" />
+                            </Viewbox>
+                            <TextBlock Text="downloaded" Margin="4,0,0,0" Foreground="#606060" />
+                        </StackPanel>
                         <TextBlock x:Name="ShownText" VerticalAlignment="Center" Margin="14,0,0,0" Foreground="#606060" />
                     </DockPanel>
                     <DataGrid x:Name="FilesGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                               SelectionMode="Extended" GridLinesVisibility="None" AlternatingRowBackground="#F7F7F7"
                               EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="State" Binding="{Binding State}" Width="110" />
-                            <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" SortMemberPath="Length" Width="90">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="HorizontalAlignment" Value="Right" />
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn Header="Last changed" Binding="{Binding Changed, StringFormat=yyyy-MM-dd HH:mm}" Width="130" />
                             <DataGridTextColumn Header="Name" Binding="{Binding Path}" Width="*" />
+                            <DataGridTemplateColumn Header="State" CellTemplate="{StaticResource StateCell}"
+                                                    SortMemberPath="State" Width="60" />
+                            <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" SortMemberPath="Length" Width="90"
+                                                ElementStyle="{StaticResource RightText}" />
+                            <DataGridTextColumn Header="Date" Binding="{Binding Changed, StringFormat=yyyy-MM-dd HH:mm}" Width="130" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
@@ -158,18 +164,15 @@
                     <DataGrid x:Name="PlanGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                               GridLinesVisibility="None" AlternatingRowBackground="#F7F7F7" EnableRowVirtualization="True">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="80" />
-                            <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" SortMemberPath="Length" Width="90">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="HorizontalAlignment" Value="Right" />
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn Header="From" Binding="{Binding From}" Width="90" />
                             <DataGridTextColumn Header="Name" Binding="{Binding Path}" Width="*" />
-                            <DataGridTextColumn Header="Why" Binding="{Binding Reason}" Width="220" />
-                            <DataGridTextColumn Header="Result" Binding="{Binding Result}" Width="180" />
+                            <DataGridTemplateColumn Header="State" CellTemplate="{StaticResource StateCell}"
+                                                    SortMemberPath="State" Width="60" />
+                            <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" SortMemberPath="Length" Width="90"
+                                                ElementStyle="{StaticResource RightText}" />
+                            <DataGridTextColumn Header="Date" Binding="{Binding Changed, StringFormat=yyyy-MM-dd HH:mm}" Width="130" />
+                            <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="70" />
+                            <DataGridTextColumn Header="Why" Binding="{Binding Reason}" Width="160" />
+                            <DataGridTextColumn Header="Result" Binding="{Binding Result}" Width="170" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
