@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace ICloudManage;
+namespace CloudFileManage;
 
 /// <summary>Formats and parses byte counts such as "1.5 GB" and "500MB" (1 KB = 1024 bytes).</summary>
 public static class Bytes

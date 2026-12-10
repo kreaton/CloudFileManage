@@ -1,0 +1,191 @@
+<Window x:Class="CloudFileManage.Wpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CloudFileManage" Width="1100" Height="780" MinWidth="820" MinHeight="560"
+        WindowStartupLocation="CenterScreen" FontSize="13"
+        Loaded="OnLoaded" Closing="OnClosing">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="110" />
+        </Grid.RowDefinitions>
+
+        <!-- Cloud folder -->
+        <DockPanel Grid.Row="0" LastChildFill="True">
+            <TextBlock DockPanel.Dock="Left" Text="Cloud folder:" VerticalAlignment="Center" Width="95" />
+            <Button DockPanel.Dock="Right" x:Name="ScanButton" Content="Scan" Click="OnScan"
+                    ToolTip="List the files and their state. Downloads nothing." />
+            <Button DockPanel.Dock="Right" Content="Browse…" Click="OnBrowseCloud" />
+            <TextBox x:Name="CloudFolderBox" />
+        </DockPanel>
+
+        <!-- Summary tiles -->
+        <WrapPanel Grid.Row="1" Margin="0,10,0,10">
+            <Border Style="{StaticResource Tile}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TileLabel}" Text="All files" />
+                    <TextBlock Style="{StaticResource TileValue}" x:Name="AllTile" Text="–" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Tile}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TileLabel}" Text="Cloud only" />
+                    <TextBlock Style="{StaticResource TileValue}" x:Name="CloudTile" Text="–" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Tile}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TileLabel}" Text="On this PC" />
+                    <TextBlock Style="{StaticResource TileValue}" x:Name="LocalTile" Text="–" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Tile}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TileLabel}" Text="Always keep (pinned)" />
+                    <TextBlock Style="{StaticResource TileValue}" x:Name="PinnedTile" Text="–" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Tile}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TileLabel}" Text="Not uploaded yet" />
+                    <TextBlock Style="{StaticResource TileValue}" x:Name="UploadingTile" Text="–" />
+                </StackPanel>
+            </Border>
+        </WrapPanel>
+
+        <TabControl Grid.Row="2" x:Name="Tabs">
+            <!-- Files -->
+            <TabItem Header="Files">
+                <DockPanel Margin="8">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <TextBlock DockPanel.Dock="Left" Text="Show:" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <ComboBox DockPanel.Dock="Left" x:Name="StateFilter" Width="130" SelectedIndex="0"
+                                  SelectionChanged="OnFilterChanged">
+                            <ComboBoxItem Content="All files" />
+                            <ComboBoxItem Content="Cloud only" />
+                            <ComboBoxItem Content="On this PC" />
+                        </ComboBox>
+                        <TextBlock DockPanel.Dock="Left" Text="Name:" VerticalAlignment="Center" Margin="14,0,6,0" />
+                        <TextBox DockPanel.Dock="Left" x:Name="NameFilter" Width="200" TextChanged="OnFilterChanged"
+                                 ToolTip="Wildcards, separated by commas: *.mov, *.mp4" />
+                        <Button DockPanel.Dock="Right" x:Name="FreeShownButton" Content="Free all shown" Click="OnFreeShown"
+                                ToolTip="Remove the local copy of every listed file that is on this PC. They stay in iCloud." />
+                        <Button DockPanel.Dock="Right" x:Name="FreeSelectedButton" Content="Free selected" Click="OnFreeSelected"
+                                ToolTip="Remove the local copy of the selected files. They stay in iCloud and download again when opened." />
+                        <TextBlock x:Name="ShownText" VerticalAlignment="Center" Margin="14,0,0,0" Foreground="#606060" />
+                    </DockPanel>
+                    <DataGrid x:Name="FilesGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                              SelectionMode="Extended" GridLinesVisibility="None" AlternatingRowBackground="#F7F7F7"
+                              EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="State" Binding="{Binding State}" Width="110" />
+                            <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" SortMemberPath="Length" Width="90">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="Last changed" Binding="{Binding Changed, StringFormat=yyyy-MM-dd HH:mm}" Width="130" />
+                            <DataGridTextColumn Header="Name" Binding="{Binding Path}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- Sync -->
+            <TabItem Header="Copy to another folder">
+                <DockPanel Margin="8">
+                    <DockPanel DockPanel.Dock="Top">
+                        <TextBlock DockPanel.Dock="Left" Text="Mirror folder:" VerticalAlignment="Center" Width="95" />
+                        <Button DockPanel.Dock="Right" Content="Browse…" Click="OnBrowseMirror" />
+                        <TextBox x:Name="MirrorFolderBox" TextChanged="OnSyncOptionChanged" />
+                    </DockPanel>
+
+                    <Grid DockPanel.Dock="Top" Margin="95,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <CheckBox x:Name="FreeAfterCopyBox" Content="Free downloaded files again after copying them" IsChecked="True"
+                                      Click="OnSyncOptionChanged"
+                                      ToolTip="Keeps the cloud folder from filling your disk: each cloud-only file is downloaded, copied, then freed." />
+                            <CheckBox x:Name="SizeOnlyBox" Content="Compare sizes only (ignore dates)" Click="OnSyncOptionChanged"
+                                      ToolTip="Use this if iCloud changes file dates, which would make unchanged files look changed." />
+                            <StackPanel Orientation="Horizontal">
+                                <CheckBox x:Name="DeleteBox" Content="Remove mirror files no longer in iCloud, at most" Click="OnSyncOptionChanged"
+                                          ToolTip="Removed files are moved to the mirror's .cloudfilemanage-trash folder, not deleted." />
+                                <TextBox x:Name="MaxDeleteBox" Width="50" Margin="6,0" Text="50" TextChanged="OnSyncOptionChanged" />
+                                <TextBlock Text="files" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <StackPanel Orientation="Horizontal" Margin="0,2">
+                                <TextBlock Text="Only files matching" Width="150" VerticalAlignment="Center" />
+                                <TextBox x:Name="PatternBox" Width="170" TextChanged="OnSyncOptionChanged"
+                                         ToolTip="Wildcards separated by commas, such as *.jpg, *.heic. Empty: all files." />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,2">
+                                <CheckBox x:Name="CapDownloadBox" Content="Download at most" Width="150" IsChecked="True" Click="OnSyncOptionChanged"
+                                          ToolTip="Caps how much one run downloads from iCloud. Run again to carry on." />
+                                <TextBox x:Name="MaxDownloadBox" Width="50" Text="5" TextChanged="OnSyncOptionChanged" />
+                                <TextBlock Text=" GB per run" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,2">
+                                <TextBlock Text="Copy at most" Width="150" VerticalAlignment="Center" />
+                                <TextBox x:Name="LimitBox" Width="50" TextChanged="OnSyncOptionChanged" ToolTip="Empty: no limit." />
+                                <TextBlock Text=" files per run" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,2">
+                                <TextBlock Text="Keep free on each drive" Width="150" VerticalAlignment="Center" />
+                                <TextBox x:Name="MinFreeBox" Width="50" Text="1" TextChanged="OnSyncOptionChanged" />
+                                <TextBlock Text=" GB" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <DockPanel DockPanel.Dock="Top" Margin="0,10,0,8">
+                        <Button DockPanel.Dock="Left" x:Name="PreviewButton" Content="Preview" Margin="0" Click="OnPreview"
+                                ToolTip="Show what a sync would do. Changes nothing." />
+                        <Button DockPanel.Dock="Left" x:Name="SyncButton" Content="Start copying" Click="OnSync" FontWeight="SemiBold" />
+                        <TextBlock x:Name="PlanText" TextWrapping="Wrap" VerticalAlignment="Center" Margin="14,0,0,0" />
+                    </DockPanel>
+
+                    <DataGrid x:Name="PlanGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                              GridLinesVisibility="None" AlternatingRowBackground="#F7F7F7" EnableRowVirtualization="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="80" />
+                            <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" SortMemberPath="Length" Width="90">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="From" Binding="{Binding From}" Width="90" />
+                            <DataGridTextColumn Header="Name" Binding="{Binding Path}" Width="*" />
+                            <DataGridTextColumn Header="Why" Binding="{Binding Reason}" Width="220" />
+                            <DataGridTextColumn Header="Result" Binding="{Binding Result}" Width="180" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+
+        <!-- Progress -->
+        <DockPanel Grid.Row="3" Margin="0,10,0,6">
+            <Button DockPanel.Dock="Right" x:Name="StopButton" Content="Stop" IsEnabled="False" Click="OnStop"
+                    ToolTip="Stop after the current file." />
+            <ProgressBar x:Name="Progress" DockPanel.Dock="Left" Width="260" Height="16" />
+            <TextBlock x:Name="ProgressText" Margin="10,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+
+        <!-- Log -->
+        <TextBox Grid.Row="4" x:Name="LogBox" IsReadOnly="True" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
+                 HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" Background="#FAFAFA" />
+    </Grid>
+</Window>

@@ -1,4 +1,4 @@
-namespace ICloudManage;
+namespace CloudFileManage;
 
 /// <summary>Where a file's data is.</summary>
 public enum FileState

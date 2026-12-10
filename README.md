@@ -1,4 +1,4 @@
-# iCloudManage
+# CloudFileManage
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Windows](https://img.shields.io/badge/platform-Windows-lightgrey)
@@ -6,7 +6,7 @@
 
 **See which iCloud files are on your PC and which are only in the cloud, free up local space, and mirror iCloud to another folder without filling your disk.**
 
-iCloud for Windows keeps your iCloud Drive and iCloud Photos files as *placeholders* (it uses the Windows Cloud Files API, as OneDrive does). A placeholder looks like a normal file, with its real name, size and date, but its contents may be only in the cloud. iCloudManage reads those states without downloading anything, and can:
+iCloud for Windows keeps your iCloud Drive and iCloud Photos files as *placeholders* (it uses the Windows Cloud Files API, as OneDrive does). A placeholder looks like a normal file, with its real name, size and date, but its contents may be only in the cloud. CloudFileManage reads those states without downloading anything. It comes as a command-line tool (`CloudFileManage.exe`) and as a window (`CloudFileManage.Wpf.exe`, see [The window](#the-window)), which both share the same engine and safety rules. It can:
 
 - **`status`**: count (and list) which files are cloud-only, which are on this PC, which are pinned ("Always keep on this device") and which haven't been uploaded yet.
 - **`free`**: remove local copies and keep only the cloud link, like Explorer's *Free up space*, to save disk space.
@@ -15,10 +15,14 @@ iCloud for Windows keeps your iCloud Drive and iCloud Photos files as *placehold
 Safety comes first:
 
 - **Nothing changes without `--apply`.** A run without it shows what would happen.
-- **iCloudManage never deletes, renames or writes files in the iCloud folder.** A delete there would delete the photo from iCloud on all your devices. The only change it makes there is freeing local copies.
-- **Files removed or replaced in the mirror go to a trash folder** (`<mirror>\.icloudmanage-trash\<date-time>\`), so nothing in the mirror is ever deleted outright.
+- **CloudFileManage never deletes, renames or writes files in the iCloud folder.** A delete there would delete the photo from iCloud on all your devices. The only change it makes there is freeing local copies.
+- **Files removed or replaced in the mirror go to a trash folder** (`<mirror>\.cloudfilemanage-trash\<date-time>\`), so nothing in the mirror is ever deleted outright.
 - **A sync stops** if the iCloud folder looks empty, if iCloud isn't running, or if more files would be removed than `--max-delete` allows (default 50). A half-synced or signed-out iCloud can't wipe your mirror.
 - **One sync run downloads at most 5 GB** (`--max-download`), so a typo can't pull your whole library down at once.
+- **A sync stops cleanly** if the mirror's drive disappears (an unplugged USB disk), if a drive gets too full, or if 10 files in a row fail (no network, iCloud stopped). Run it again later to carry on.
+- **Windows doesn't go to sleep** while a sync runs, so an overnight transfer isn't cut short.
+
+For copying a whole iCloud Photos library to a local disk step by step, see [TRANSFER-GUIDE.md](TRANSFER-GUIDE.md).
 
 ## Build
 
@@ -28,20 +32,33 @@ Requires the .NET 10 SDK (or newer) on Windows 10 1709 or later.
 dotnet build -c Release
 ```
 
-The program is `ICloudManage.Cli\bin\Release\net10.0\iCloudManage.exe`. For a single self-contained exe that runs without .NET installed:
+The command-line program is `CloudFileManage.Cli\bin\Release\net10.0\CloudFileManage.exe`, and the window is `CloudFileManage.Wpf\bin\Release\net10.0-windows\CloudFileManage.Wpf.exe`. For single self-contained exes that run without .NET installed:
 
 ```powershell
-dotnet publish ICloudManage.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
+dotnet publish CloudFileManage.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
 ```
 
-## Usage
+```powershell
+dotnet publish CloudFileManage.Wpf -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+```
+
+## The window
+
+`CloudFileManage.Wpf.exe` opens on your iCloud Photos folder (or iCloud Drive) and scans it at once; scanning downloads nothing. The tiles at the top show how many files are cloud-only, on this PC, pinned and not uploaded yet.
+
+- **Files** lists every file with its state, size and date. Filter by state, or by name with wildcards such as `*.mov, *.mp4`. **Free selected** and **Free all shown** remove local copies, like `free --apply`. Pinned files are left alone, and both ask before doing anything.
+- **Copy to another folder** is `sync`. Choose the mirror folder and options (they match the `sync` options below), then press **Preview** to see the plan, which changes nothing. **Start copying** shows what it will do and asks before it starts. While it runs, the plan's *Result* column fills in, the progress bar shows how far it has got, and **Stop** stops after the current file. Each run writes a CSV log to `%LOCALAPPDATA%\CloudFileManage\logs`.
+
+The window remembers its folders and options in `%LOCALAPPDATA%\CloudFileManage\settings.json`.
+
+## Command line
 
 In the examples, the iCloud Photos folder is `"$env:USERPROFILE\Pictures\iCloud Photos\Photos"`. iCloud Drive is usually `"$env:USERPROFILE\iCloudDrive"`. Put paths with spaces in quotes.
 
 ### status
 
 ```
-iCloudManage status <icloud-folder> [--list[=all|cloud|local]] [--csv=<file>] [--no-recursive]
+CloudFileManage status <icloud-folder> [--list[=all|cloud|local]] [--csv=<file>] [--no-recursive]
 ```
 
 ```
@@ -62,7 +79,7 @@ Files                              5,928     53.7 GB
 ### free
 
 ```
-iCloudManage free <icloud-folder> [--apply] [--pattern=*.mov,*.mp4] [--older-than=<days>]
+CloudFileManage free <icloud-folder> [--apply] [--pattern=*.mov,*.mp4] [--older-than=<days>]
                   [--min-size=<size>] [--include-pinned] [--log=<file.csv>] [--no-recursive]
 ```
 
@@ -82,13 +99,13 @@ A file that hasn't been uploaded to iCloud yet can't be freed; it is reported an
 Example: free all videos over 100 MB that haven't changed for a month:
 
 ```powershell
-iCloudManage free "$env:USERPROFILE\Pictures\iCloud Photos\Photos" --pattern=*.mov,*.mp4 --min-size=100MB --older-than=30 --apply
+CloudFileManage free "$env:USERPROFILE\Pictures\iCloud Photos\Photos" --pattern=*.mov,*.mp4 --min-size=100MB --older-than=30 --apply
 ```
 
 ### sync
 
 ```
-iCloudManage sync <icloud-folder> <mirror-folder> [--apply] [--delete] [--max-delete=<n>|all]
+CloudFileManage sync <icloud-folder> <mirror-folder> [--apply] [--delete] [--max-delete=<n>|all]
                   [--pattern=*.jpg,*.heic] [--size-only] [--limit=<n>] [--max-download=<size>|all]
                   [--keep-local] [--min-free=<size>] [--list] [--log=<file.csv>]
                   [--no-recursive] [--skip-icloud-check]
@@ -98,11 +115,11 @@ Files are matched by their path relative to each folder (ignoring letter case). 
 
 For each file to copy:
 
-1. If it is cloud-only, iCloud downloads it when iCloudManage reads it. This waits until the download is done.
-2. It is copied to `<name>.icloudmanage-partial` in the mirror, its size is checked, and it is renamed to its real name. An interrupted copy never leaves a half file under the real name.
+1. If it is cloud-only, iCloud downloads it when CloudFileManage reads it. This waits until the download is done.
+2. It is copied to `<name>.cloudfilemanage-partial` in the mirror, its size is checked, and it is renamed to its real name. An interrupted copy never leaves a half file under the real name.
 3. If the file was cloud-only before, its local copy is freed again. Files that were already on this PC stay there.
 
-Before each file, iCloudManage checks that the drives have room for it plus a reserve (`--min-free`, default 1 GB). If not, it stops.
+Before each file, CloudFileManage checks that the drives have room for it plus a reserve (`--min-free`, default 1 GB). If not, it stops.
 
 | Option | Meaning |
 |---|---|
@@ -121,24 +138,24 @@ Before each file, iCloudManage checks that the drives have room for it plus a re
 A first sync of a large library is best done in steps. Check the plan, try a few files, then let each run take up to the download cap until nothing is left:
 
 ```powershell
-iCloudManage sync "$env:USERPROFILE\Pictures\iCloud Photos\Photos" "E:\iCloud Photos mirror"
+CloudFileManage sync "$env:USERPROFILE\Pictures\iCloud Photos\Photos" "E:\iCloud Photos mirror"
 ```
 
 ```powershell
-iCloudManage sync "$env:USERPROFILE\Pictures\iCloud Photos\Photos" "E:\iCloud Photos mirror" --apply --limit=10
+CloudFileManage sync "$env:USERPROFILE\Pictures\iCloud Photos\Photos" "E:\iCloud Photos mirror" --apply --limit=10
 ```
 
 ```powershell
-iCloudManage sync "$env:USERPROFILE\Pictures\iCloud Photos\Photos" "E:\iCloud Photos mirror" --apply --log=sync.csv
+CloudFileManage sync "$env:USERPROFILE\Pictures\iCloud Photos\Photos" "E:\iCloud Photos mirror" --apply --log=sync.csv
 ```
 
 Once the mirror is complete, a regular run with `--delete` keeps it exact:
 
 ```powershell
-iCloudManage sync "$env:USERPROFILE\Pictures\iCloud Photos\Photos" "E:\iCloud Photos mirror" --apply --delete
+CloudFileManage sync "$env:USERPROFILE\Pictures\iCloud Photos\Photos" "E:\iCloud Photos mirror" --apply --delete
 ```
 
-Ctrl+C stops after the current file. Running the same command again carries on where it stopped.
+Ctrl+C stops after the current file, and so does a missing drive or 10 failures in a row. Running the same command again carries on where it stopped.
 
 ### Exit codes
 
@@ -147,20 +164,20 @@ Ctrl+C stops after the current file. Running the same command again carries on w
 | 0 | Done. |
 | 1 | Done, but some files failed (see the output or the log). |
 | 2 | Wrong command line, or a folder doesn't exist. |
-| 3 | Safety stop: too many removals, the iCloud folder looked empty, iCloud wasn't running, or the disk was too full. |
+| 3 | Safety stop: too many removals, the iCloud folder looked empty, iCloud wasn't running, a drive was too full or gone, or too many files failed in a row. |
 
 ## Things to know about iCloud
 
 - **Dates.** In iCloud Photos, a file's date may be when iCloud downloaded it, not when the photo was taken. If repeated syncs keep finding "changed" files whose size is the same, use `--size-only`.
 - **Duplicate names.** iCloud Photos is one flat folder, so names don't collide there. In iCloud Drive, files in different folders can share a name; they are told apart by their folder path.
 - **Formats.** iCloud's *Download originals* vs *most compatible* setting changes extensions and sizes (HEIC vs JPG). Changing it makes many files look new.
-- **Live Photos** come as an image plus a `.MOV`. Both are separate files to iCloudManage.
+- **Live Photos** come as an image plus a `.MOV`. Both are separate files to CloudFileManage.
 - **Hidden and system files** (such as `desktop.ini`) are skipped. Directory links (junctions, symbolic links) in the mirror are not entered.
 
 ## How it works
 
 - Each file's state is read from its attributes in the directory listing, which never downloads anything: *recall on data access* / *offline* means cloud-only; a reparse point without those means it is on this PC; *pinned* and *unpinned* are the *Always keep* and *Free up space* marks.
-- By default, Windows hides placeholders from programs that haven't opted in, so a downloaded placeholder looks like an ordinary file. iCloudManage opts in with `RtlSetProcessPlaceholderCompatibilityMode`.
+- By default, Windows hides placeholders from programs that haven't opted in, so a downloaded placeholder looks like an ordinary file. CloudFileManage opts in with `RtlSetProcessPlaceholderCompatibilityMode`.
 - The pin and *in sync* (uploaded) state comes from `CfGetPlaceholderInfo`, with the file opened for attributes only and with `FILE_FLAG_OPEN_NO_RECALL`.
 - Freeing a file marks it unpinned (`CfSetPinState`) and then removes the local data at once (`CfDehydratePlaceholder`). If iCloud refuses the immediate removal, the unpinned mark still makes iCloud free the file shortly.
 
@@ -168,9 +185,10 @@ Ctrl+C stops after the current file. Running the same command again carries on w
 
 | Project | Contents |
 |---|---|
-| `ICloudManage.Core` | Placeholder states and Cloud Files API calls (`CloudFiles`), scanning (`FileScanner`), the sync plan (`SyncPlanner`) and its execution (`SyncRunner`). |
-| `ICloudManage.Cli` | The `iCloudManage` command. |
-| `ICloudManage.Tests` | xUnit tests: `dotnet test`. |
+| `CloudFileManage.Core` | Placeholder states and Cloud Files API calls (`CloudFiles`), scanning and status (`FileScanner`, `FolderStatus`), the sync plan and its safety rules (`SyncPlanner`, `SyncPreparer`) and its execution (`SyncRunner`). |
+| `CloudFileManage.Cli` | The `CloudFileManage` command. |
+| `CloudFileManage.Wpf` | The window (WPF). |
+| `CloudFileManage.Tests` | xUnit tests: `dotnet test`. |
 
 ## License
 

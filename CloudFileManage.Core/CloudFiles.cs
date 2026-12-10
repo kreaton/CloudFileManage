@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace ICloudManage;
+namespace CloudFileManage;
 
 /// <summary>CF_PIN_STATE: whether the user asked to keep a file on this PC.</summary>
 public enum PinState

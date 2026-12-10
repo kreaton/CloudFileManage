@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ICloudManage.Core\ICloudManage.Core.csproj" />
+    <ProjectReference Include="..\CloudFileManage.Core\CloudFileManage.Core.csproj" />
   </ItemGroup>
 
 </Project>

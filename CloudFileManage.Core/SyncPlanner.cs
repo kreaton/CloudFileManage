@@ -1,4 +1,4 @@
-namespace ICloudManage;
+namespace CloudFileManage;
 
 public enum SyncAction
 {

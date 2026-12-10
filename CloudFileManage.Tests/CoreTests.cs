@@ -1,4 +1,4 @@
-namespace ICloudManage.Tests;
+namespace CloudFileManage.Tests;
 
 public class SyncPlannerTests
 {
@@ -123,7 +123,7 @@ public class CommandLineTests
 
 public class SyncRunnerTests : IDisposable
 {
-    private readonly string root = Path.Combine(Path.GetTempPath(), "icloudmanage-tests-" + Guid.NewGuid().ToString("N"));
+    private readonly string root = Path.Combine(Path.GetTempPath(), "cloudfilemanage-tests-" + Guid.NewGuid().ToString("N"));
 
     public SyncRunnerTests()
     {
@@ -160,5 +160,136 @@ public class SyncRunnerTests : IDisposable
         var again = SyncPlanner.Plan(FileScanner.Scan(src), FileScanner.Scan(dst), new SyncCompareOptions());
         Assert.Empty(again.Copies);
         Assert.Empty(again.Deletes);
+    }
+}
+
+public class SyncRunnerStopTests : IDisposable
+{
+    private readonly string root = Path.Combine(Path.GetTempPath(), "cloudfilemanage-stop-" + Guid.NewGuid().ToString("N"));
+
+    public SyncRunnerStopTests() => Directory.CreateDirectory(root);
+
+    public void Dispose() => Directory.Delete(root, recursive: true);
+
+    [Fact]
+    public void A_run_stops_after_too_many_failures_in_a_row()
+    {
+        // Source files that have vanished: every copy fails.
+        var missing = Enumerable.Range(0, 15)
+            .Select(i => new FileEntry($"f{i}.jpg", Path.Combine(root, "gone", $"f{i}.jpg"), 1, DateTime.UtcNow, FileAttributes.Archive))
+            .ToList();
+        var plan = SyncPlanner.Plan(missing, [], new SyncCompareOptions());
+
+        var result = new SyncRunner(new SyncRunOptions(Path.Combine(root, "gone"), Path.Combine(root, "dst"), MinFreeBytes: 0), _ => { })
+            .Run(plan, applyDeletes: false, CancellationToken.None);
+
+        Assert.Equal(SyncRunner.MaxFailuresInARow, result.Failed);
+        Assert.NotNull(result.StopReason);
+    }
+}
+
+public class SyncPreparerTests
+{
+    private const FileAttributes CloudOnly =
+        (FileAttributes)(CloudAttributes.RecallOnDataAccess | CloudAttributes.Offline) | FileAttributes.ReparsePoint;
+
+    private static FileEntry E(string path, long length, FileAttributes attributes = FileAttributes.ReparsePoint) =>
+        new(path, @"C:\x\" + path, length, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), attributes);
+
+    private static SyncSettings S(Func<SyncSettings, SyncSettings>? change = null)
+    {
+        var settings = new SyncSettings { SourceRoot = @"C:\src", MirrorRoot = @"D:\dst" };
+        return change is null ? settings : change(settings);
+    }
+
+    [Fact]
+    public void Empty_cloud_folder_is_a_safety_stop_with_nothing_to_do()
+    {
+        var prepared = SyncPreparer.Prepare(S(s => s with { Delete = true }), [], [E("a", 1)], iCloudRunning: true);
+
+        Assert.NotNull(prepared.SafetyStop);
+        Assert.Empty(prepared.Copies);
+        Assert.False(prepared.WillDelete);
+    }
+
+    [Fact]
+    public void Placeholders_without_icloud_running_are_a_safety_stop()
+    {
+        Assert.NotNull(SyncPreparer.Prepare(S(), [E("a", 1)], [], iCloudRunning: false).SafetyStop);
+        Assert.Null(SyncPreparer.Prepare(S(s => s with { SkipICloudCheck = true }), [E("a", 1)], [], iCloudRunning: false).SafetyStop);
+    }
+
+    [Fact]
+    public void Download_cap_leaves_cloud_only_files_for_later_but_not_local_ones()
+    {
+        FileEntry[] source = [E("a", 60, CloudOnly), E("b", 60, CloudOnly), E("c", 500), E("d", 30, CloudOnly)];
+
+        var prepared = SyncPreparer.Prepare(S(s => s with { MaxDownload = 100 }), source, [], iCloudRunning: true);
+
+        Assert.Equal(["a", "c", "d"], prepared.Copies.Select(c => c.RelativePath));
+        Assert.Equal(1, prepared.LeftByDownloadCap);
+        Assert.Equal(90, prepared.BytesToDownload);
+    }
+
+    [Fact]
+    public void Too_many_removals_block_all_removals()
+    {
+        FileEntry[] mirror = [E("x", 1), E("y", 1), E("z", 1)];
+
+        var blocked = SyncPreparer.Prepare(S(s => s with { Delete = true, MaxDelete = 2 }), [E("a", 1)], mirror, true);
+        var allowed = SyncPreparer.Prepare(S(s => s with { Delete = true, MaxDelete = 3 }), [E("a", 1)], mirror, true);
+
+        Assert.True(blocked.DeleteBlocked);
+        Assert.False(blocked.WillDelete);
+        Assert.True(allowed.WillDelete);
+    }
+
+    [Fact]
+    public void Pattern_limits_both_sides_so_other_mirror_files_are_never_removed()
+    {
+        var prepared = SyncPreparer.Prepare(
+            S(s => s with { Delete = true, Patterns = ["*.jpg"] }), [E("a.jpg", 1), E("b.mov", 1)], [E("old.mov", 1)], true);
+
+        Assert.Equal("a.jpg", Assert.Single(prepared.Copies).RelativePath);
+        Assert.Empty(prepared.Plan.Deletes);
+    }
+
+    [Fact]
+    public void Mirror_inside_cloud_folder_is_refused()
+    {
+        var root = Path.GetTempPath();
+        Assert.Throws<ArgumentException>(() =>
+            SyncPreparer.Validate(new SyncSettings { SourceRoot = root, MirrorRoot = Path.Combine(root, "mirror") }));
+    }
+}
+
+public class FileFilterTests
+{
+    private static FileEntry E(string path, FileAttributes attributes = FileAttributes.ReparsePoint) =>
+        new(path, @"C:\x\" + path, 10, DateTime.UtcNow.AddDays(-100), attributes);
+
+    [Fact]
+    public void Patterns_match_names_ignoring_case_and_accept_commas_or_semicolons()
+    {
+        var patterns = FileFilter.ParsePatterns("*.mov; *.MP4");
+
+        Assert.True(FileFilter.MatchesAny(patterns, E(@"sub\clip.MOV")));
+        Assert.True(FileFilter.MatchesAny(patterns, E("clip.mp4")));
+        Assert.False(FileFilter.MatchesAny(patterns, E("photo.jpg")));
+        Assert.True(FileFilter.MatchesAny([], E("anything")));
+    }
+
+    [Fact]
+    public void Only_local_unpinned_files_are_selected_to_free()
+    {
+        var pinned = FileAttributes.ReparsePoint | (FileAttributes)CloudAttributes.Pinned;
+        var cloud = FileAttributes.ReparsePoint | (FileAttributes)CloudAttributes.RecallOnDataAccess;
+        FileEntry[] files = [E("local"), E("pinned", pinned), E("cloud", cloud), E("plain", FileAttributes.Archive)];
+
+        var (candidates, skipped) = FileFilter.SelectToFree(files, []);
+
+        Assert.Equal("local", Assert.Single(candidates).RelativePath);
+        Assert.Equal(1, skipped);
+        Assert.Equal(2, FileFilter.SelectToFree(files, [], includePinned: true).Candidates.Count);
     }
 }

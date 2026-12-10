@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="CloudFileManage.Cli/CloudFileManage.Cli.csproj" />
+  <Project Path="CloudFileManage.Core/CloudFileManage.Core.csproj" />
+  <Project Path="CloudFileManage.Tests/CloudFileManage.Tests.csproj" />
+  <Project Path="CloudFileManage.Wpf/CloudFileManage.Wpf.csproj" />
+</Solution>

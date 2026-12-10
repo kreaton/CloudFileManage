@@ -1,4 +1,4 @@
-namespace ICloudManage;
+namespace CloudFileManage;
 
 /// <summary>
 /// A parsed command line: positional arguments, plus options written <c>--name</c> or <c>--name=value</c>.

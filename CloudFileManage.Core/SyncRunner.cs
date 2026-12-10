@@ -1,4 +1,4 @@
-namespace ICloudManage;
+namespace CloudFileManage;
 
 public sealed record SyncRunOptions(
     string SourceRoot,
@@ -31,26 +31,39 @@ public sealed class SyncRunner(SyncRunOptions options, Action<SyncEvent> report)
     private readonly string trashRoot = Path.Combine(
         options.MirrorRoot, FileScanner.TrashFolderName, DateTime.Now.ToString("yyyyMMdd-HHmmss"));
 
+    /// <summary>Called before each file is copied (a cloud-only file is downloaded first, which can take a while).</summary>
+    public Action<SyncItem>? Starting { get; init; }
+
     public SyncResult Run(SyncPlan plan, bool applyDeletes, CancellationToken cancellation)
     {
         var result = new SyncResult();
+        var failedInARow = 0;
 
         foreach (var item in plan.Copies)
         {
             if (cancellation.IsCancellationRequested)
             {
-                result.StopReason = "stopped by Ctrl+C";
+                result.StopReason = "stopped on request";
                 return result;
             }
 
-            var spaceProblem = CheckSpace(item.Length);
-            if (spaceProblem is not null)
+            var problem = CheckMirrorAvailable() ?? CheckSpace(item.Length);
+            if (problem is not null)
             {
-                result.StopReason = spaceProblem;
+                result.StopReason = problem;
                 return result;
             }
 
+            var failedBefore = result.Failed;
             Copy(item, result);
+            failedInARow = result.Failed > failedBefore ? failedInARow + 1 : 0;
+            if (failedInARow >= MaxFailuresInARow)
+            {
+                // Something is wrong for every file (no network, iCloud stopped, drive gone): stop rather than
+                // churn through the whole list.
+                result.StopReason = $"{MaxFailuresInARow} files in a row failed; check iCloud, the network and the mirror drive, then run again";
+                return result;
+            }
         }
 
         if (!applyDeletes)
@@ -62,7 +75,7 @@ public sealed class SyncRunner(SyncRunOptions options, Action<SyncEvent> report)
         {
             if (cancellation.IsCancellationRequested)
             {
-                result.StopReason = "stopped by Ctrl+C";
+                result.StopReason = "stopped on request";
                 return result;
             }
 
@@ -90,6 +103,7 @@ public sealed class SyncRunner(SyncRunOptions options, Action<SyncEvent> report)
 
         try
         {
+            Starting?.Invoke(item);
             source.Refresh();
             var attributes = source.Attributes;
             var wasCloudOnly = CloudAttributes.GetState(attributes) == FileState.CloudOnly;
@@ -160,6 +174,15 @@ public sealed class SyncRunner(SyncRunOptions options, Action<SyncEvent> report)
         }
     }
 
+    /// <summary>After this many failed copies in a row, the run stops.</summary>
+    public const int MaxFailuresInARow = 10;
+
+    private string? CheckMirrorAvailable()
+    {
+        var drive = Path.GetPathRoot(Path.GetFullPath(options.MirrorRoot));
+        return drive is not null && Directory.Exists(drive) ? null : $"the mirror drive {drive} is no longer available";
+    }
+
     private string? CheckSpace(long fileLength)
     {
         // The download lands on the iCloud folder's drive and the copy on the mirror's drive: twice the file when
@@ -173,9 +196,19 @@ public sealed class SyncRunner(SyncRunOptions options, Action<SyncEvent> report)
         foreach (var (root, needed) in needs)
         {
             var drive = new DriveInfo(root);
-            if (drive.AvailableFreeSpace < needed + options.MinFreeBytes)
+            long available;
+            try
             {
-                return $"drive {drive.Name} has only {Bytes.Format(drive.AvailableFreeSpace)} free; "
+                available = drive.AvailableFreeSpace;
+            }
+            catch (IOException ex)
+            {
+                return $"drive {root} cannot be read: {ex.Message}";
+            }
+
+            if (available < needed + options.MinFreeBytes)
+            {
+                return $"drive {drive.Name} has only {Bytes.Format(available)} free; "
                        + $"need {Bytes.Format(fileLength)} plus the {Bytes.Format(options.MinFreeBytes)} reserve (--min-free)";
             }
         }

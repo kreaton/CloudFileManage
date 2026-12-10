@@ -5,17 +5,17 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <RootNamespace>ICloudManage.Cli</RootNamespace>
-    <AssemblyName>iCloudManage</AssemblyName>
+    <RootNamespace>CloudFileManage.Cli</RootNamespace>
+    <AssemblyName>CloudFileManage</AssemblyName>
     <InvariantGlobalization>true</InvariantGlobalization>
     <Version>1.0.0</Version>
-    <Product>iCloudManage</Product>
+    <Product>CloudFileManage</Product>
     <Authors>Per Hejndorf</Authors>
     <Copyright>Copyright © 2026 Per Hejndorf</Copyright>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ICloudManage.Core\ICloudManage.Core.csproj" />
+    <ProjectReference Include="..\CloudFileManage.Core\CloudFileManage.Core.csproj" />
   </ItemGroup>
 
 </Project>

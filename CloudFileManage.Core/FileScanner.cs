@@ -1,13 +1,13 @@
-namespace ICloudManage;
+namespace CloudFileManage;
 
 /// <summary>Lists the files of a directory tree without opening, and so without downloading, any of them.</summary>
 public static class FileScanner
 {
     /// <summary>Folder in the mirror that receives deleted and replaced files instead of deleting them.</summary>
-    public const string TrashFolderName = ".icloudmanage-trash";
+    public const string TrashFolderName = ".cloudfilemanage-trash";
 
     /// <summary>Suffix of a copy in progress in the mirror; renamed to the real name once complete.</summary>
-    public const string PartialSuffix = ".icloudmanage-partial";
+    public const string PartialSuffix = ".cloudfilemanage-partial";
 
     /// <summary>
     /// Lists every file under <paramref name="root"/>, keyed by its path relative to the root.
