@@ -1,0 +1,1 @@
+.\CloudFileManage.Wpf\bin\Debug\net10.0-windows\CloudFileManage.Wpf.exe

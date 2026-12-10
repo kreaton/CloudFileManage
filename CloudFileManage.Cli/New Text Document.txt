@@ -1,0 +1,5 @@
+dotnet run -- status "$env:USERPROFILE\Pictures\iCloud Photos\Photos"
+
+dotnet free -- status "$env:USERPROFILE\Pictures\iCloud Photos\Photos" -pattern=*.mov,mp4
+
+
