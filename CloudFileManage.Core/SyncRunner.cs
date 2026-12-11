@@ -22,7 +22,7 @@ public sealed record SyncResult
 }
 
 /// <summary>
-/// Carries out a <see cref="SyncPlan"/>. Never writes to, renames or deletes anything in the iCloud folder: the only
+/// Carries out a <see cref="SyncPlan"/>. Never writes to, renames or deletes anything in the cloud folder: the only
 /// change made there is freeing the local copy of a file that was cloud-only before it was copied. Files deleted or
 /// replaced in the mirror are moved to its <see cref="FileScanner.TrashFolderName"/> folder, not deleted.
 /// </summary>
@@ -59,9 +59,9 @@ public sealed class SyncRunner(SyncRunOptions options, Action<SyncEvent> report)
             failedInARow = result.Failed > failedBefore ? failedInARow + 1 : 0;
             if (failedInARow >= MaxFailuresInARow)
             {
-                // Something is wrong for every file (no network, iCloud stopped, drive gone): stop rather than
+                // Something is wrong for every file (no network, cloud app stopped, drive gone): stop rather than
                 // churn through the whole list.
-                result.StopReason = $"{MaxFailuresInARow} files in a row failed; check iCloud, the network and the mirror drive, then run again";
+                result.StopReason = $"{MaxFailuresInARow} files in a row failed; check the cloud app, the network and the mirror drive, then run again";
                 return result;
             }
         }
@@ -111,7 +111,7 @@ public sealed class SyncRunner(SyncRunOptions options, Action<SyncEvent> report)
 
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
 
-            // Reading a cloud-only file makes iCloud download it; this blocks until the download is done.
+            // Reading a cloud-only file makes the cloud provider download it; this blocks until the download is done.
             File.Copy(source.FullName, partial, overwrite: true);
             File.SetLastWriteTimeUtc(partial, source.LastWriteTimeUtc);
             File.SetCreationTimeUtc(partial, source.CreationTimeUtc);
@@ -185,7 +185,7 @@ public sealed class SyncRunner(SyncRunOptions options, Action<SyncEvent> report)
 
     private string? CheckSpace(long fileLength)
     {
-        // The download lands on the iCloud folder's drive and the copy on the mirror's drive: twice the file when
+        // The download lands on the cloud folder's drive and the copy on the mirror's drive: twice the file when
         // they are the same drive.
         var sourceDrive = Path.GetPathRoot(Path.GetFullPath(options.SourceRoot))!;
         var mirrorDrive = Path.GetPathRoot(Path.GetFullPath(options.MirrorRoot))!;

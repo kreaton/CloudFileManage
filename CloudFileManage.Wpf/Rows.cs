@@ -25,12 +25,12 @@ public static class StateLook
     /// <summary>Tooltip text for a state word from <see cref="FolderStatus.Describe"/>.</summary>
     public static string Explain(string state) => state switch
     {
-        "cloud" => "Only in iCloud (not on this PC)",
+        "cloud" => "Only in the cloud (not on this PC)",
         "local" => "Downloaded: on this PC",
         "local-pinned" => "Downloaded and set to \"Always keep on this device\"",
-        "freeing" => "Downloaded; iCloud is freeing it",
-        "uploading" => "On this PC, not uploaded to iCloud yet",
-        _ => "Not an iCloud file",
+        "freeing" => "Downloaded; the cloud app is freeing it",
+        "uploading" => "On this PC, not uploaded to the cloud yet",
+        _ => "Not a cloud file",
     };
 
     private static SolidColorBrush Frozen(byte r, byte g, byte b)
@@ -71,14 +71,14 @@ public sealed class PlanRow : INotifyPropertyChanged
         {
             State = "mirror";
             StateBrush = StateLook.Other;
-            StateTip = "Only in the mirror: no longer in iCloud";
+            StateTip = "Only in the mirror: no longer in the cloud";
         }
         else
         {
             State = item.Source.IsCloudOnly ? "cloud" : "local";
             StateBrush = StateLook.For(item.Source);
             StateTip = item.Source.IsCloudOnly
-                ? "Only in iCloud: downloaded, copied, then freed again"
+                ? "Only in the cloud: downloaded, copied, then freed again"
                 : StateLook.Explain(State) + ": copied from this PC";
         }
     }

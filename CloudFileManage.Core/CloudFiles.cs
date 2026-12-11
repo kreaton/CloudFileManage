@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
@@ -42,8 +41,8 @@ public enum FreeOutcome
 public readonly record struct FreeResult(FreeOutcome Outcome, string? Detail = null);
 
 /// <summary>
-/// Calls into the Windows Cloud Files API (cldapi.dll), which iCloud for Windows uses for its
-/// placeholders, the same way OneDrive does. None of these calls download a file.
+/// Calls into the Windows Cloud Files API (cldapi.dll), which cloud providers such as OneDrive and Dropbox
+/// use for their placeholders. None of these calls download a file.
 /// </summary>
 public static partial class CloudFiles
 {
@@ -142,23 +141,6 @@ public static partial class CloudFiles
         }
 
         return new FreeResult(FreeOutcome.Queued, hr < 0 ? Describe(hr) : null);
-    }
-
-    /// <summary>True when an iCloud for Windows process is running, so cloud-only files can be downloaded.</summary>
-    public static bool IsICloudRunning()
-    {
-        foreach (var process in Process.GetProcesses())
-        {
-            using (process)
-            {
-                if (process.ProcessName.StartsWith("iCloud", StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     private static string Describe(int hr) =>

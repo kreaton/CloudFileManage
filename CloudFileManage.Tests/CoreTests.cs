@@ -63,7 +63,7 @@ public class SyncPlannerTests
 public class CloudAttributesTests
 {
     [Theory]
-    [InlineData(0x401620, FileState.CloudOnly)] // what iCloud Photos sets on a cloud-only file
+    [InlineData(0x401620, FileState.CloudOnly)] // what a provider sets on a cloud-only file
     [InlineData(0x000420, FileState.Local)]     // a downloaded placeholder
     [InlineData(0x080420, FileState.Local)]     // pinned
     [InlineData(0x000020, FileState.NotCloudFile)]
@@ -190,6 +190,9 @@ public class SyncRunnerStopTests : IDisposable
 
 public class SyncPreparerTests
 {
+    private static readonly ProviderInfo Connected = new("Cloud", "1", ProviderStatus.Idle);
+    private static readonly ProviderInfo Disconnected = new("Cloud", "1", ProviderStatus.Disconnected);
+
     private const FileAttributes CloudOnly =
         (FileAttributes)(CloudAttributes.RecallOnDataAccess | CloudAttributes.Offline) | FileAttributes.ReparsePoint;
 
@@ -205,7 +208,7 @@ public class SyncPreparerTests
     [Fact]
     public void Empty_cloud_folder_is_a_safety_stop_with_nothing_to_do()
     {
-        var prepared = SyncPreparer.Prepare(S(s => s with { Delete = true }), [], [E("a", 1)], iCloudRunning: true);
+        var prepared = SyncPreparer.Prepare(S(s => s with { Delete = true }), [], [E("a", 1)], Connected);
 
         Assert.NotNull(prepared.SafetyStop);
         Assert.Empty(prepared.Copies);
@@ -213,10 +216,17 @@ public class SyncPreparerTests
     }
 
     [Fact]
-    public void Placeholders_without_icloud_running_are_a_safety_stop()
+    public void Placeholders_with_a_disconnected_provider_are_a_safety_stop()
     {
-        Assert.NotNull(SyncPreparer.Prepare(S(), [E("a", 1)], [], iCloudRunning: false).SafetyStop);
-        Assert.Null(SyncPreparer.Prepare(S(s => s with { SkipICloudCheck = true }), [E("a", 1)], [], iCloudRunning: false).SafetyStop);
+        var offline = new ProviderInfo("Cloud", "1", ProviderStatus.ConnectivityLost | ProviderStatus.Idle);
+
+        Assert.NotNull(SyncPreparer.Prepare(S(), [E("a", 1)], [], Disconnected).SafetyStop);
+        Assert.NotNull(SyncPreparer.Prepare(S(), [E("a", 1)], [], offline).SafetyStop);
+        Assert.Null(SyncPreparer.Prepare(S(s => s with { SkipProviderCheck = true }), [E("a", 1)], [], Disconnected).SafetyStop);
+
+        // A provider that can't be read doesn't block; nor do ordinary files without a provider.
+        Assert.Null(SyncPreparer.Prepare(S(), [E("a", 1)], [], null).SafetyStop);
+        Assert.Null(SyncPreparer.Prepare(S(), [E("a", 1, FileAttributes.Archive)], [], Disconnected).SafetyStop);
     }
 
     [Fact]
@@ -224,7 +234,7 @@ public class SyncPreparerTests
     {
         FileEntry[] source = [E("a", 60, CloudOnly), E("b", 60, CloudOnly), E("c", 500), E("d", 30, CloudOnly)];
 
-        var prepared = SyncPreparer.Prepare(S(s => s with { MaxDownload = 100 }), source, [], iCloudRunning: true);
+        var prepared = SyncPreparer.Prepare(S(s => s with { MaxDownload = 100 }), source, [], Connected);
 
         Assert.Equal(["a", "c", "d"], prepared.Copies.Select(c => c.RelativePath));
         Assert.Equal(1, prepared.LeftByDownloadCap);
@@ -236,8 +246,8 @@ public class SyncPreparerTests
     {
         FileEntry[] mirror = [E("x", 1), E("y", 1), E("z", 1)];
 
-        var blocked = SyncPreparer.Prepare(S(s => s with { Delete = true, MaxDelete = 2 }), [E("a", 1)], mirror, true);
-        var allowed = SyncPreparer.Prepare(S(s => s with { Delete = true, MaxDelete = 3 }), [E("a", 1)], mirror, true);
+        var blocked = SyncPreparer.Prepare(S(s => s with { Delete = true, MaxDelete = 2 }), [E("a", 1)], mirror, Connected);
+        var allowed = SyncPreparer.Prepare(S(s => s with { Delete = true, MaxDelete = 3 }), [E("a", 1)], mirror, Connected);
 
         Assert.True(blocked.DeleteBlocked);
         Assert.False(blocked.WillDelete);
@@ -248,7 +258,7 @@ public class SyncPreparerTests
     public void Pattern_limits_both_sides_so_other_mirror_files_are_never_removed()
     {
         var prepared = SyncPreparer.Prepare(
-            S(s => s with { Delete = true, Patterns = ["*.jpg"] }), [E("a.jpg", 1), E("b.mov", 1)], [E("old.mov", 1)], true);
+            S(s => s with { Delete = true, Patterns = ["*.jpg"] }), [E("a.jpg", 1), E("b.mov", 1)], [E("old.mov", 1)], Connected);
 
         Assert.Equal("a.jpg", Assert.Single(prepared.Copies).RelativePath);
         Assert.Empty(prepared.Plan.Deletes);
@@ -292,4 +302,18 @@ public class FileFilterTests
         Assert.Equal(1, skipped);
         Assert.Equal(2, FileFilter.SelectToFree(files, [], includePinned: true).Candidates.Count);
     }
+}
+
+public class ProviderInfoTests
+{
+    [Theory]
+    [InlineData(ProviderStatus.Idle, true)]
+    [InlineData(ProviderStatus.SyncIncremental, true)]
+    [InlineData(ProviderStatus.PopulateNamespace, true)]
+    [InlineData(ProviderStatus.Disconnected, false)]
+    [InlineData(ProviderStatus.Terminated, false)]
+    [InlineData(ProviderStatus.Error, false)]
+    [InlineData(ProviderStatus.Idle | ProviderStatus.ConnectivityLost, false)]
+    public void Connected_only_when_the_provider_is_running_and_online(ProviderStatus status, bool connected) =>
+        Assert.Equal(connected, new ProviderInfo("Cloud", "1", status).IsConnected);
 }

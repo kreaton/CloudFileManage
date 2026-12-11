@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Media;
 using Microsoft.Win32;
 
 namespace CloudFileManage.Wpf;
@@ -29,7 +30,9 @@ public partial class MainWindow : Window
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         settings = AppSettings.Load();
-        CloudFolderBox.Text = settings.CloudFolder ?? AppSettings.DefaultCloudFolder() ?? "";
+        var roots = SyncRoots.List();
+        CloudFolderBox.ItemsSource = roots;
+        CloudFolderBox.Text = settings.CloudFolder is { Length: > 0 } saved ? saved : roots.FirstOrDefault()?.Path ?? "";
         MirrorFolderBox.Text = settings.MirrorFolder ?? "";
         FreeAfterCopyBox.IsChecked = settings.FreeAfterCopy;
         SizeOnlyBox.IsChecked = settings.SizeOnly;
@@ -66,7 +69,7 @@ public partial class MainWindow : Window
 
     private void OnBrowseCloud(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = "Choose the iCloud folder", InitialDirectory = ExistingOrNull(CloudFolderBox.Text) };
+        var dialog = new OpenFolderDialog { Title = "Choose the cloud folder", InitialDirectory = ExistingOrNull(CloudFolderBox.Text) };
         if (dialog.ShowDialog(this) == true)
         {
             CloudFolderBox.Text = dialog.FolderName;
@@ -75,6 +78,15 @@ public partial class MainWindow : Window
     }
 
     private async void OnScan(object sender, RoutedEventArgs e) => await ScanAsync();
+
+    private void OnCloudFolderPicked(object sender, SelectionChangedEventArgs e)
+    {
+        if (loaded && !busy && CloudFolderBox.SelectedItem is SyncRoot)
+        {
+            // The box shows the picked folder's path only after this event, so scan once it has.
+            Dispatcher.BeginInvoke(async () => await ScanAsync());
+        }
+    }
 
     private async Task ScanAsync()
     {
@@ -88,12 +100,14 @@ public partial class MainWindow : Window
         SetBusy(true, "Scanning…", cancellable: false);
         try
         {
-            var status = await Task.Run(() => FolderStatus.Compute(FileScanner.Scan(root)));
+            var (status, provider, name) = await Task.Run(() =>
+                (FolderStatus.Compute(FileScanner.Scan(root)), SyncRoots.GetProvider(root), SyncRoots.DisplayNameFor(root)));
             ShowStatus(status);
+            ShowProvider(provider, name);
             Log($"Scanned {root}: {status.All}; cloud only {status.CloudOnly}; on this PC {status.Local}.");
             if (status.LooksLikePlainFolder)
             {
-                Log("No file here is a cloud placeholder: this does not look like an iCloud folder.");
+                Log("No file here is a cloud placeholder: this does not look like a cloud folder.");
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -103,6 +117,19 @@ public partial class MainWindow : Window
         finally
         {
             SetBusy(false, "");
+        }
+    }
+
+    private void ShowProvider(ProviderInfo? provider, string? name)
+    {
+        ProviderTile.Text = name ?? provider?.Name ?? "not a cloud folder";
+        ProviderStatusText.Text = provider is null ? "Cloud" : "Cloud · " + provider.StatusText;
+        ProviderStatusText.Foreground = provider is null || provider.IsConnected
+            ? (Brush)FindResource(SystemColors.GrayTextBrushKey)
+            : StateLook.Local;
+        if (provider is { IsConnected: false })
+        {
+            Log($"{ProviderTile.Text} is {provider.StatusText}: cloud-only files can't be downloaded until it connects.");
         }
     }
 
@@ -172,7 +199,7 @@ public partial class MainWindow : Window
 
         var bytes = candidates.Sum(f => f.Length);
         var question = $"Free up {Bytes.Format(bytes)} by removing the local copy of {candidates.Count:N0} files?\n\n"
-                       + "They stay in iCloud and download again when you open them."
+                       + "They stay in the cloud and download again when you open them."
                        + (skippedPinned > 0 ? $"\n\n{skippedPinned:N0} files set to \"Always keep on this device\" are left alone." : "");
         if (MessageBox.Show(this, question, Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
         {
@@ -220,7 +247,7 @@ public partial class MainWindow : Window
             });
 
             Log($"Freed {freed:N0} files"
-                + (queued > 0 ? $"; {queued:N0} are queued for iCloud to free shortly" : "")
+                + (queued > 0 ? $"; {queued:N0} are queued for the cloud app to free shortly" : "")
                 + (failed > 0 ? $"; {failed:N0} could not be freed" : "")
                 + (token.IsCancellationRequested ? " (stopped)." : "."));
         }
@@ -316,9 +343,9 @@ public partial class MainWindow : Window
         }
 
         var question = $"Copy {prepared.Copies.Count:N0} files ({Bytes.Format(prepared.BytesToCopy)}) to\n{syncSettings.MirrorRoot}?\n\n"
-                       + $"{Bytes.Format(prepared.BytesToDownload)} must be downloaded from iCloud first"
+                       + $"{Bytes.Format(prepared.BytesToDownload)} must be downloaded from the cloud first"
                        + (syncSettings.KeepLocal ? " and stays on this PC." : "; each file is freed again after it is copied.")
-                       + (removals > 0 ? $"\n\n{removals:N0} mirror files no longer in iCloud are moved to the mirror's trash folder." : "")
+                       + (removals > 0 ? $"\n\n{removals:N0} mirror files no longer in the cloud are moved to the mirror's trash folder." : "")
                        + "\n\nYou can stop at any time; the next run carries on where this one stopped.";
         if (MessageBox.Show(this, question, Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
         {
@@ -389,8 +416,8 @@ public partial class MainWindow : Window
             await Dispatcher.InvokeAsync(() => { }); // let the last progress events land first
 
             var summary = $"Added {result.Added:N0}, updated {result.Updated:N0}, removed {result.Deleted:N0} "
-                          + $"({Bytes.Format(result.BytesCopied)} copied). Freed the iCloud copy of {result.Freed:N0} files again"
-                          + (result.FreeQueued > 0 ? $"; {result.FreeQueued:N0} more are queued for iCloud to free." : ".");
+                          + $"({Bytes.Format(result.BytesCopied)} copied). Freed {result.Freed:N0} downloaded files in the cloud folder again"
+                          + (result.FreeQueued > 0 ? $"; {result.FreeQueued:N0} more are queued for the cloud app to free." : ".");
             if (result.Failed > 0)
             {
                 summary += $" {result.Failed:N0} files failed: see the plan and the log.";
@@ -436,9 +463,9 @@ public partial class MainWindow : Window
         }
 
         var plan = prepared.Plan;
-        var text = $"{prepared.SourceCount:N0} files in iCloud, {prepared.MirrorCount:N0} in the mirror, {plan.Unchanged:N0} unchanged. "
+        var text = $"{prepared.SourceCount:N0} files in the cloud folder, {prepared.MirrorCount:N0} in the mirror, {plan.Unchanged:N0} unchanged. "
                    + $"This run copies {prepared.Copies.Count:N0} files ({Bytes.Format(prepared.BytesToCopy)}, "
-                   + $"{Bytes.Format(prepared.BytesToDownload)} downloaded from iCloud).";
+                   + $"{Bytes.Format(prepared.BytesToDownload)} downloaded from the cloud).";
         if (prepared.LeftByDownloadCap + prepared.LeftByLimit > 0)
         {
             text += $" {prepared.LeftByDownloadCap + prepared.LeftByLimit:N0} more are left for later runs.";
@@ -447,8 +474,8 @@ public partial class MainWindow : Window
         if (plan.Deletes.Count > 0)
         {
             text += prepared.WillDelete ? $" {plan.Deletes.Count:N0} mirror files go to the trash."
-                : prepared.DeleteBlocked ? $" {plan.Deletes.Count:N0} mirror files are no longer in iCloud: more than the limit, so none are removed."
-                : $" {plan.Deletes.Count:N0} mirror files are no longer in iCloud (kept).";
+                : prepared.DeleteBlocked ? $" {plan.Deletes.Count:N0} mirror files are no longer in the cloud: more than the limit, so none are removed."
+                : $" {plan.Deletes.Count:N0} mirror files are no longer in the cloud (kept).";
         }
 
         PlanText.Text = text;
@@ -466,7 +493,7 @@ public partial class MainWindow : Window
 
         if (mirror.Length == 0 || !Path.IsPathFullyQualified(mirror))
         {
-            Warn("Choose the folder to copy to (a full path, such as E:\\iCloud Photos).");
+            Warn("Choose the folder to copy to (a full path, such as E:\\Cloud backup).");
             return null;
         }
 

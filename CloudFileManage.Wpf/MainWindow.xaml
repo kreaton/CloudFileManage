@@ -19,11 +19,28 @@
             <Button DockPanel.Dock="Right" x:Name="ScanButton" Content="Scan" Click="OnScan"
                     ToolTip="List the files and their state. Downloads nothing." />
             <Button DockPanel.Dock="Right" Content="Browse…" Click="OnBrowseCloud" />
-            <TextBox x:Name="CloudFolderBox" />
+            <ComboBox x:Name="CloudFolderBox" IsEditable="True" TextSearch.TextPath="Path" VerticalContentAlignment="Center"
+                      SelectionChanged="OnCloudFolderPicked"
+                      ToolTip="A cloud folder registered on this PC (OneDrive, Dropbox, …), or any folder you type or browse to.">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" Width="190" />
+                            <TextBlock Text="{Binding Path}" Foreground="#606060" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
         </DockPanel>
 
         <!-- Summary tiles -->
         <WrapPanel Grid.Row="1" Margin="0,10,0,10">
+            <Border Style="{StaticResource Tile}" MinWidth="170">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TileLabel}" x:Name="ProviderStatusText" Text="Cloud" />
+                    <TextBlock Style="{StaticResource TileValue}" x:Name="ProviderTile" Text="–" />
+                </StackPanel>
+            </Border>
             <Border Style="{StaticResource Tile}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource TileLabel}" Text="All files" />
@@ -72,9 +89,9 @@
                         <TextBox DockPanel.Dock="Left" x:Name="NameFilter" Width="200" TextChanged="OnFilterChanged"
                                  ToolTip="Wildcards, separated by commas: *.mov, *.mp4" />
                         <Button DockPanel.Dock="Right" x:Name="FreeShownButton" Content="Free all shown" Click="OnFreeShown"
-                                ToolTip="Remove the local copy of every listed file that is on this PC. They stay in iCloud." />
+                                ToolTip="Remove the local copy of every listed file that is on this PC. They stay in the cloud." />
                         <Button DockPanel.Dock="Right" x:Name="FreeSelectedButton" Content="Free selected" Click="OnFreeSelected"
-                                ToolTip="Remove the local copy of the selected files. They stay in iCloud and download again when opened." />
+                                ToolTip="Remove the local copy of the selected files. They stay in the cloud and download again when opened." />
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center">
                             <Viewbox Width="18" Height="14">
                                 <Path Data="{StaticResource CloudGeometry}" Fill="#1E88E5" Width="24" Height="24" />
@@ -121,9 +138,9 @@
                                       Click="OnSyncOptionChanged"
                                       ToolTip="Keeps the cloud folder from filling your disk: each cloud-only file is downloaded, copied, then freed." />
                             <CheckBox x:Name="SizeOnlyBox" Content="Compare sizes only (ignore dates)" Click="OnSyncOptionChanged"
-                                      ToolTip="Use this if iCloud changes file dates, which would make unchanged files look changed." />
+                                      ToolTip="Use this if your cloud app changes file dates, which would make unchanged files look changed." />
                             <StackPanel Orientation="Horizontal">
-                                <CheckBox x:Name="DeleteBox" Content="Remove mirror files no longer in iCloud, at most" Click="OnSyncOptionChanged"
+                                <CheckBox x:Name="DeleteBox" Content="Remove mirror files no longer in the cloud, at most" Click="OnSyncOptionChanged"
                                           ToolTip="Removed files are moved to the mirror's .cloudfilemanage-trash folder, not deleted." />
                                 <TextBox x:Name="MaxDeleteBox" Width="50" Margin="6,0" Text="50" TextChanged="OnSyncOptionChanged" />
                                 <TextBlock Text="files" VerticalAlignment="Center" />
@@ -137,7 +154,7 @@
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,2">
                                 <CheckBox x:Name="CapDownloadBox" Content="Download at most" Width="150" IsChecked="True" Click="OnSyncOptionChanged"
-                                          ToolTip="Caps how much one run downloads from iCloud. Run again to carry on." />
+                                          ToolTip="Caps how much one run downloads from the cloud. Run again to carry on." />
                                 <TextBox x:Name="MaxDownloadBox" Width="50" Text="5" TextChanged="OnSyncOptionChanged" />
                                 <TextBlock Text=" GB per run" VerticalAlignment="Center" />
                             </StackPanel>

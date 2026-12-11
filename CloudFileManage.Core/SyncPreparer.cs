@@ -25,7 +25,8 @@ public sealed record SyncSettings
     public bool KeepLocal { get; init; }
 
     public long MinFreeBytes { get; init; } = 1L << 30;
-    public bool SkipICloudCheck { get; init; }
+    /// <summary>Sync even when the cloud folder's provider reports that it isn't connected.</summary>
+    public bool SkipProviderCheck { get; init; }
 
     public SyncRunOptions RunOptions => new(SourceRoot, MirrorRoot, FreeAfterCopy: !KeepLocal, MinFreeBytes: MinFreeBytes);
 }
@@ -91,13 +92,13 @@ public static class SyncPreparer
         Validate(settings);
         var source = FileScanner.Scan(settings.SourceRoot, settings.Recursive);
         var mirror = Directory.Exists(settings.MirrorRoot) ? FileScanner.Scan(settings.MirrorRoot, settings.Recursive) : [];
-        var iCloudRunning = OperatingSystem.IsWindows() && CloudFiles.IsICloudRunning();
-        return Prepare(settings, source, mirror, iCloudRunning);
+        var provider = OperatingSystem.IsWindows() ? SyncRoots.GetProvider(settings.SourceRoot) : null;
+        return Prepare(settings, source, mirror, provider);
     }
 
     /// <summary>Prepares the run from already scanned folders. Touches no files.</summary>
     public static PreparedSync Prepare(
-        SyncSettings settings, IEnumerable<FileEntry> sourceFiles, IEnumerable<FileEntry> mirrorFiles, bool iCloudRunning)
+        SyncSettings settings, IEnumerable<FileEntry> sourceFiles, IEnumerable<FileEntry> mirrorFiles, ProviderInfo? provider)
     {
         var source = sourceFiles.Where(f => FileFilter.MatchesAny(settings.Patterns, f)).ToList();
         var mirror = mirrorFiles.Where(f => FileFilter.MatchesAny(settings.Patterns, f)).ToList();
@@ -109,13 +110,15 @@ public static class SyncPreparer
         if (source.Count == 0)
         {
             safetyStop = $"The cloud folder holds no files{(settings.Patterns.Count > 0 ? " that match the pattern" : "")}. "
-                         + "Nothing is synced, to avoid emptying the mirror. Check that iCloud is signed in and has "
+                         + "Nothing is synced, to avoid emptying the mirror. Check that the cloud app is signed in and has "
                          + "finished listing your files.";
         }
-        else if (placeholders > 0 && !settings.SkipICloudCheck && !iCloudRunning)
+        else if (placeholders > 0 && !settings.SkipProviderCheck && provider is { IsConnected: false })
         {
-            safetyStop = "iCloud for Windows is not running, so cloud-only files cannot be downloaded and the folder "
-                         + "listing may be out of date. Start iCloud first.";
+            // A folder whose provider can't be read (null) isn't blocked: copies of cloud-only files then fail
+            // on their own, and 10 failures in a row stop the run.
+            safetyStop = $"The cloud provider of this folder ({provider.Name}) is {provider.StatusText}, so cloud-only "
+                         + "files cannot be downloaded and the folder listing may be out of date. Start its app first.";
         }
 
         var copies = settings.Limit is { } limit ? plan.Copies.Take(limit).ToList() : plan.Copies.ToList();

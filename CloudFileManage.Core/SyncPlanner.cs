@@ -2,13 +2,13 @@ namespace CloudFileManage;
 
 public enum SyncAction
 {
-    /// <summary>In the iCloud folder, not in the mirror.</summary>
+    /// <summary>In the cloud folder, not in the mirror.</summary>
     Add,
 
     /// <summary>In both, but the size or date differs.</summary>
     Update,
 
-    /// <summary>In the mirror, no longer in the iCloud folder.</summary>
+    /// <summary>In the mirror, no longer in the cloud folder.</summary>
     Delete,
 }
 
@@ -22,7 +22,7 @@ public sealed record SyncPlan(IReadOnlyList<SyncItem> Copies, IReadOnlyList<Sync
 {
     public long BytesToCopy => Copies.Sum(c => c.Length);
 
-    /// <summary>Bytes that must be downloaded from iCloud first, because the file is cloud-only.</summary>
+    /// <summary>Bytes that must be downloaded from the cloud first, because the file is cloud-only.</summary>
     public long BytesToDownload => Copies.Where(c => c.Source!.IsCloudOnly).Sum(c => c.Length);
 }
 
@@ -32,7 +32,7 @@ public sealed record SyncCompareOptions(bool CompareDates = true, TimeSpan? Date
     public TimeSpan Tolerance => DateTolerance ?? TimeSpan.FromSeconds(2);
 }
 
-/// <summary>Works out what a one-way sync from the iCloud folder to the mirror must do. Touches no files.</summary>
+/// <summary>Works out what a one-way sync from the cloud folder to the mirror must do. Touches no files.</summary>
 public static class SyncPlanner
 {
     public static SyncPlan Plan(IEnumerable<FileEntry> source, IEnumerable<FileEntry> mirror, SyncCompareOptions options)
@@ -74,7 +74,7 @@ public static class SyncPlanner
         var deletes = mirrorByPath.Values
             .Where(m => !seen.Contains(m.RelativePath))
             .OrderBy(m => m.RelativePath, StringComparer.OrdinalIgnoreCase)
-            .Select(m => new SyncItem(SyncAction.Delete, m.RelativePath, null, m, "not in iCloud"))
+            .Select(m => new SyncItem(SyncAction.Delete, m.RelativePath, null, m, "no longer in the cloud"))
             .ToList();
 
         return new SyncPlan(copies, deletes, unchanged);

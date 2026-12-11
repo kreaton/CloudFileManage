@@ -48,16 +48,4 @@ public sealed class AppSettings
         {
         }
     }
-
-    /// <summary>The usual iCloud Photos folder, else iCloud Drive, else nothing.</summary>
-    public static string? DefaultCloudFolder()
-    {
-        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        string[] candidates =
-        [
-            Path.Combine(profile, "Pictures", "iCloud Photos", "Photos"),
-            Path.Combine(profile, "iCloudDrive"),
-        ];
-        return candidates.FirstOrDefault(Directory.Exists);
-    }
 }

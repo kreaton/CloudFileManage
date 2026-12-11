@@ -34,6 +34,7 @@ try
 {
     return command switch
     {
+        "folders" => Folders(commandLine),
         "status" => Status(commandLine),
         "free" => FreeUp(commandLine),
         "sync" => Sync(commandLine),
@@ -43,6 +44,31 @@ try
 catch (Exception ex) when (ex is UsageException or ArgumentException)
 {
     return Fail(ex.Message);
+}
+
+// ---------------------------------------------------------------- folders
+
+int Folders(CommandLine cl)
+{
+    CheckUnknown(cl, expectedPositional: 0);
+    var roots = SyncRoots.List();
+    if (roots.Count == 0)
+    {
+        Console.WriteLine("No cloud folders are registered for you on this PC.");
+        return ExitOk;
+    }
+
+    Console.WriteLine("Cloud folders registered on this PC:");
+    Console.WriteLine();
+    foreach (var root in roots)
+    {
+        var provider = SyncRoots.GetProvider(root.Path);
+        Console.WriteLine($"  {root.DisplayName}");
+        Console.WriteLine($"    {root.Path}");
+        Console.WriteLine($"    {(provider is null ? "provider unknown" : $"{provider.Name} {provider.Version}: {provider.StatusText}")}");
+    }
+
+    return ExitOk;
 }
 
 // ---------------------------------------------------------------- status
@@ -63,6 +89,12 @@ int Status(CommandLine cl)
     var status = FolderStatus.Compute(FileScanner.Scan(root, recursive));
 
     Console.WriteLine($"Folder: {root}");
+    var provider = SyncRoots.GetProvider(root);
+    if (provider is not null)
+    {
+        Console.WriteLine($"Cloud:  {SyncRoots.DisplayNameFor(root) ?? provider.Name}: {provider.StatusText}");
+    }
+
     Console.WriteLine();
     Row("Files", status.All);
     Row("  Cloud only (not on this PC)", status.CloudOnly);
@@ -78,7 +110,7 @@ int Status(CommandLine cl)
     if (status.LooksLikePlainFolder)
     {
         Console.WriteLine();
-        Console.WriteLine("No file here is a cloud placeholder: this does not look like an iCloud folder.");
+        Console.WriteLine("No file here is a cloud placeholder: this does not look like a cloud folder.");
     }
 
     if (list is not null)
@@ -194,7 +226,7 @@ int FreeUp(CommandLine cl)
     Console.WriteLine($"Freed {freed:N0} files ({Bytes.Format(freedBytes)}).");
     if (queued > 0)
     {
-        Console.WriteLine($"{queued:N0} files are marked \"free up space\"; iCloud will remove their local copies shortly.");
+        Console.WriteLine($"{queued:N0} files are marked \"free up space\"; the cloud app will remove their local copies shortly.");
     }
 
     if (failed > 0)
@@ -224,7 +256,7 @@ int Sync(CommandLine cl)
         SizeOnly = cl.Flag("size-only"),
         KeepLocal = cl.Flag("keep-local"),
         Recursive = !cl.Flag("no-recursive"),
-        SkipICloudCheck = cl.Flag("skip-icloud-check"),
+        SkipProviderCheck = cl.Flag("skip-provider-check"),
         Patterns = FileFilter.ParsePatterns(cl.Value("pattern")),
         Limit = ParseInt(cl.Value("limit"), "--limit"),
         MinFreeBytes = ParseBytes(cl.Value("min-free"), "--min-free") ?? 1L << 30,
@@ -271,7 +303,7 @@ int Sync(CommandLine cl)
     {
         Console.WriteLine();
         Console.WriteLine($"SAFETY STOP: {plan.Deletes.Count:N0} files would be removed from the mirror, more than --max-delete={settings.MaxDelete}.");
-        Console.WriteLine("No files are removed in this run. Check that iCloud is complete, then raise --max-delete (or --max-delete=all).");
+        Console.WriteLine("No files are removed in this run. Check that the cloud folder is complete, then raise --max-delete (or --max-delete=all).");
     }
 
     if (!apply)
@@ -311,7 +343,7 @@ int Sync(CommandLine cl)
     Console.WriteLine($"Added {result.Added:N0}, updated {result.Updated:N0}, removed {result.Deleted:N0} ({Bytes.Format(result.BytesCopied)} copied).");
     if (result.Freed + result.FreeQueued > 0)
     {
-        Console.WriteLine($"Freed the cloud copy of {result.Freed:N0} files again{(result.FreeQueued > 0 ? $"; {result.FreeQueued:N0} more are queued for iCloud to free" : "")}.");
+        Console.WriteLine($"Freed the cloud copy of {result.Freed:N0} files again{(result.FreeQueued > 0 ? $"; {result.FreeQueued:N0} more are queued for the cloud app to free" : "")}.");
     }
 
     if (result.Deleted > 0 || result.Updated > 0)
@@ -435,8 +467,11 @@ static int Fail(string message)
 static void PrintHelp()
 {
     Console.WriteLine("""
-        CloudFileManage - see and manage which cloud files (iCloud for Windows) are on this PC,
-        and mirror them to another folder.
+        CloudFileManage - see and manage which cloud files (OneDrive, Dropbox and other
+        providers that use Windows' Cloud Files API) are on this PC, and mirror them to another folder.
+
+        CloudFileManage folders
+            List the cloud folders registered on this PC, with each provider's connection state.
 
         CloudFileManage status <cloud-folder> [--list[=all|cloud|local]] [--csv=<file>] [--no-recursive]
             Count which files are cloud-only and which are on this PC. Downloads nothing.
@@ -448,7 +483,7 @@ static void PrintHelp()
         CloudFileManage sync <cloud-folder> <mirror-folder> [--apply] [--delete] [--max-delete=<n>|all]
                              [--pattern=*.jpg,*.heic] [--size-only] [--limit=<n>] [--max-download=<size>|all]
                              [--keep-local] [--min-free=<size>] [--list] [--log=<file.csv>]
-                             [--no-recursive] [--skip-icloud-check]
+                             [--no-recursive] [--skip-provider-check]
             Copy new and changed files to the mirror, downloading cloud-only files and freeing them again.
 
         Nothing is changed without --apply. See README.md for details.
