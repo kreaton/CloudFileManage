@@ -1,0 +1,44 @@
+<Window x:Class="CloudFileManage.Wpf.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="About CloudFileManage"
+        Icon="Assets/CloudFileManage.ico"
+        SizeToContent="WidthAndHeight" ResizeMode="NoResize" FontSize="13"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <StackPanel Margin="28,24,28,20" MinWidth="320">
+        <StackPanel Orientation="Horizontal">
+            <Image x:Name="AppIcon" Width="64" Height="64" VerticalAlignment="Top"
+                   RenderOptions.BitmapScalingMode="HighQuality" />
+            <StackPanel Margin="18,2,0,0" VerticalAlignment="Center">
+                <TextBlock Text="CloudFileManage" FontSize="22" FontWeight="SemiBold" />
+                <TextBlock x:Name="VersionText" Margin="0,2,0,0" Foreground="#606060" />
+            </StackPanel>
+        </StackPanel>
+
+        <TextBlock Margin="0,18,0,0" TextWrapping="Wrap" MaxWidth="400" HorizontalAlignment="Left"
+                   Text="Shows which cloud files (OneDrive, Dropbox and other Windows cloud folders) are on this PC and which are only in the cloud, frees up local space, and mirrors a cloud folder to another disk without filling your own." />
+
+        <TextBlock Margin="0,14,0,0" FontWeight="SemiBold">
+            <Hyperlink NavigateUri="https://github.com/kreaton" RequestNavigate="OnRepoLink" ToolTip="github.com/kreaton">© 2026 Per Hejndorf</Hyperlink><Run Text=" ·" />
+            <Hyperlink NavigateUri="https://github.com/kreaton/CloudFileManage/blob/main/LICENSE" RequestNavigate="OnRepoLink">MIT License</Hyperlink>
+        </TextBlock>
+        <TextBlock Margin="0,2,0,0" Foreground="#606060" Text="Built with Velopack." />
+        <TextBlock Margin="0,2,0,0">
+            <Hyperlink x:Name="RepoLink" RequestNavigate="OnRepoLink">
+                <Run x:Name="RepoLinkText" />
+            </Hyperlink>
+        </TextBlock>
+        <!-- Buy Me a Coffee's own button, at the height their embed code uses for the small one. -->
+        <TextBlock Margin="0,14,0,0" HorizontalAlignment="Left">
+            <Hyperlink NavigateUri="https://www.buymeacoffee.com/phejndorf" RequestNavigate="OnRepoLink" TextDecorations="{x:Null}"
+                       ToolTip="buymeacoffee.com/phejndorf" AutomationProperties.Name="Buy me a coffee">
+                <Image Source="/Assets/bmc-button.png" Width="128" Height="36" RenderOptions.BitmapScalingMode="HighQuality" />
+            </Hyperlink>
+        </TextBlock>
+
+        <StackPanel Orientation="Horizontal" Margin="0,20,0,0" HorizontalAlignment="Right">
+            <Button x:Name="UpdateButton" Content="Check for updates" Click="OnCheckForUpdates" />
+            <Button Content="OK" IsDefault="True" IsCancel="True" MinWidth="96" />
+        </StackPanel>
+    </StackPanel>
+</Window>

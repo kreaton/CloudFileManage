@@ -1,23 +1,28 @@
-# <img src="CloudFileManage.Wpf/Assets/CloudFileManage-256.png" width="40" align="top" alt=""> CloudFileManage
+# CloudFileManage
 
+[![Release](https://img.shields.io/github/v/release/kreaton/CloudFileManage)](https://github.com/kreaton/CloudFileManage/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Windows](https://img.shields.io/badge/platform-Windows-lightgrey)
 ![.NET 10](https://img.shields.io/badge/.NET-10-lightgrey)
+![WPF](https://img.shields.io/badge/UI-WPF-lightgrey)
+[![GitHub stars](https://img.shields.io/github/stars/kreaton/CloudFileManage?style=flat&logo=github&color=yellow)](https://github.com/kreaton/CloudFileManage/stargazers)
 
-**See which of your cloud files are on this PC and which are only in the cloud, free up local space, and mirror a cloud folder to another disk without filling your own.**
+⭐ If CloudFileManage earns a place on your machine, [star it on GitHub](https://github.com/kreaton/CloudFileManage) — it's free, made by one developer, and stars are how other people find it.
+
+![CloudFileManage: see which cloud files are on this PC, free up space, and mirror a cloud folder](images/banner.png)
 
 Cloud apps such as OneDrive and Dropbox keep their files on Windows as *placeholders*, through the Windows Cloud Files API. A placeholder looks like a normal file, with its real name, size and date, but its contents may be only in the cloud until you open it. CloudFileManage works with any provider that uses this API. It reads those states without downloading anything.
 
-It comes as a command-line tool (`CloudFileManage.exe`) and as a window (`CloudFileManage.Wpf.exe`, see [The window](#the-window)). Both share the same engine and safety rules. It can:
+It comes as a Windows app and as a [command-line tool](#command-line), which share the same engine and safety rules. With it you can:
 
-- **`folders`**: list the cloud folders registered on this PC, with each provider's connection state.
-- **`status`**: count (and list) which files are cloud-only, which are on this PC, which are pinned ("Always keep on this device") and which haven't been uploaded yet.
-- **`free`**: remove local copies and keep only the cloud link, like Explorer's *Free up space*, to save disk space.
-- **`sync`**: keep a separate folder (an external drive, a NAS, a backup folder) a one-way copy of a cloud folder. It adds new files and updates changed ones, and can remove files you deleted in the cloud. Each cloud-only file is downloaded, copied, and then freed again, so the cloud folder doesn't fill up your disk.
+- **See your cloud folders**: list the cloud folders registered on this PC, with each provider's connection state.
+- **See where your files are**: count and list which files are cloud-only, which are on this PC, which are pinned ("Always keep on this device") and which haven't been uploaded yet.
+- **Free up space**: remove local copies and keep only the cloud link, like Explorer's *Free up space*, to save disk space.
+- **Mirror a cloud folder**: keep a separate folder (an external drive, a NAS, a backup folder) a one-way copy of a cloud folder. It adds new files and updates changed ones, and can remove files you deleted in the cloud. Each cloud-only file is downloaded, copied, and then freed again, so the cloud folder doesn't fill up your disk.
 
 Safety comes first:
 
-- **Nothing changes without `--apply`.** A run without it shows what would happen. The window asks before every change.
+- **Nothing changes without asking.** The app asks before every change, and on the command line a run without `--apply` only shows what would happen.
 - **CloudFileManage never deletes, renames or writes files in the cloud folder.** A delete there would delete the file from the cloud and from all your devices. The only change it makes there is freeing local copies.
 - **Files removed or replaced in the mirror go to a trash folder** (`<mirror>\.cloudfilemanage-trash\<date-time>\`), so nothing in the mirror is ever deleted outright.
 - **A sync stops before it starts** if the cloud folder looks empty, if the folder's cloud provider reports that it isn't connected, or if more files would be removed than `--max-delete` allows (default 50). A half-synced or signed-out cloud app can't wipe your mirror.
@@ -27,38 +32,62 @@ Safety comes first:
 
 For copying a whole cloud library to a local disk step by step, see [TRANSFER-GUIDE.md](TRANSFER-GUIDE.md).
 
-## Build
+## Install
 
-Requires the .NET 10 SDK (or newer) on Windows 10 1709 or later.
+**[Download the installer](https://github.com/kreaton/CloudFileManage/releases/latest/download/CloudFileManage-win-Setup.exe)** and run it. If your PC doesn't have the .NET 10 Desktop Runtime yet, the installer adds it.
 
-```powershell
-dotnet build -c Release
-```
+The installer isn't code-signed, so Windows may warn you about it. To continue, choose **More info → Run anyway**.
 
-The command-line program is `CloudFileManage.Cli\bin\Release\net10.0\CloudFileManage.exe`, and the window is `CloudFileManage.Wpf\bin\Release\net10.0-windows\CloudFileManage.Wpf.exe`. `run.bat` builds and starts the window in one step. For single self-contained exes that run without .NET installed:
+The app checks for a newer version each time it starts, downloads it in the background and installs it when you close the app. To update right away, click the ⓘ button and choose **Check for updates**. Press **F1** for help. To remove the app, use **Settings → Apps → Installed apps** in Windows.
 
-```powershell
-dotnet publish CloudFileManage.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
-```
+## How to use it
 
-```powershell
-dotnet publish CloudFileManage.Wpf -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
-```
+The app opens on a cloud folder and scans it at once; scanning downloads nothing. The **Cloud folder** box lists every cloud folder registered on this PC. You can also type or browse to any other folder. The first tile names the provider and says whether it is connected; it turns red when it isn't. The other tiles show how many files are cloud-only, on this PC, pinned and not uploaded yet.
 
-## The window
-
-`CloudFileManage.Wpf.exe` opens on a cloud folder and scans it at once; scanning downloads nothing. The **Cloud folder** box lists every cloud folder registered on this PC. You can also type or browse to any other folder. The first tile names the provider and says whether it is connected; it turns red when it isn't. The other tiles show how many files are cloud-only, on this PC, pinned and not uploaded yet.
-
-- **Files** lists every file with its name, state, size and date. The state is a cloud: **blue** means only in the cloud, **red** means downloaded to this PC. Hover over it for details, such as pinned or not uploaded yet. Filter by state, or by name with wildcards such as `*.mov, *.mp4`. **Free selected** and **Free all shown** remove local copies, like `free --apply`. Pinned files are left alone, and both ask before doing anything.
-- **Copy to another folder** is `sync`. Choose the mirror folder and options (they match the `sync` options below). Press **Preview** to see the plan, which changes nothing; it lists the same name, state, size and date columns, followed by the action, the reason and the result. **Start copying** shows what it will do and asks before it starts. While it runs, the *Result* column fills in, the progress bar shows how far it has got, and **Stop** stops after the current file. Each run writes a CSV log to `%LOCALAPPDATA%\CloudFileManage\logs`.
+- **Files** lists every file with its name, state, size and date. The state is a cloud: **blue** means only in the cloud, **red** means downloaded to this PC. Hover over it for details, such as pinned or not uploaded yet. Filter by state, or by name with wildcards such as `*.mov, *.mp4`. **Free selected** and **Free all shown** remove the local copies and keep the cloud link. Opening a freed file later downloads it again. Pinned files are left alone, and both ask before doing anything.
+- **Copy to another folder** keeps a mirror folder a copy of the cloud folder. Choose the mirror folder and options; they are explained under [sync](#sync). Press **Preview** to see the plan, which changes nothing; it lists the same name, state, size and date columns, followed by the action, the reason and the result. **Start copying** shows what it will do and asks before it starts. While it runs, the *Result* column fills in, the progress bar shows how far it has got, and **Stop** stops after the current file. Each run writes a CSV log to `%LOCALAPPDATA%\CloudFileManage\logs`.
 
 The window remembers its folders and options in `%LOCALAPPDATA%\CloudFileManage\settings.json`.
 
-## Command line
+---
+
+## For developers
+
+| Project | What it is |
+| --- | --- |
+| `CloudFileManage.Core` | The DLL with all the logic: placeholder states and Cloud Files API calls (`CloudFiles`), cloud folders and providers (`SyncRoots`), scanning and status (`FileScanner`, `FolderStatus`), the sync plan and its safety rules (`SyncPlanner`, `SyncPreparer`) and its execution (`SyncRunner`) |
+| `CloudFileManage.Cli` | Command line, `CloudFileManage.exe` |
+| `CloudFileManage.Wpf` | Windows GUI, `CloudFileManage.Wpf.exe` |
+| `CloudFileManage.Tests` | xUnit tests |
+| `tools/` | `make-icon.ps1` renders the app icon and `make-banner.ps1` the README banner: `pwsh -STA tools/make-icon.ps1` |
+
+Installs and updates use [Velopack](https://velopack.io). The app needs no other libraries.
+
+### Build and test
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), on Windows 10 1709 or later.
+
+```bash
+dotnet build CloudFileManage.slnx
+```
+
+```bash
+dotnet test CloudFileManage.Tests
+```
+
+`run.bat` builds and starts the window in one step.
+
+### Command line
+
+The installer only includes the Windows app. To use the command line, build `CloudFileManage.Cli`, or run it from source:
+
+```bash
+dotnet run --project CloudFileManage.Cli -- folders
+```
 
 `CloudFileManage folders` shows the cloud folders on this PC and their paths. The examples below use a OneDrive folder, `"$env:USERPROFILE\OneDrive"`; any cloud folder works the same way. Put paths with spaces in quotes.
 
-### folders
+#### folders
 
 ```
 CloudFileManage folders
@@ -74,7 +103,7 @@ Cloud folders registered on this PC:
 
 The state is what the provider last reported: *connected*, *connected, syncing*, *not connected* (its app isn't running), *offline* (no connection to the cloud), *stopped* or *in error*.
 
-### status
+#### status
 
 ```
 CloudFileManage status <cloud-folder> [--list[=all|cloud|local]] [--csv=<file>] [--no-recursive]
@@ -98,7 +127,7 @@ Files                              5,928     53.7 GB
 | `--csv=<file>` | Write every file and its state to a CSV file (UTF-8 with BOM, so it opens in Excel). |
 | `--no-recursive` | Only the folder itself, not its subfolders. |
 
-### free
+#### free
 
 ```
 CloudFileManage free <cloud-folder> [--apply] [--pattern=*.mov,*.mp4] [--older-than=<days>]
@@ -124,7 +153,7 @@ Example: free all videos over 100 MB that haven't changed for a month:
 CloudFileManage free "$env:USERPROFILE\OneDrive" --pattern=*.mov,*.mp4 --min-size=100MB --older-than=30 --apply
 ```
 
-### sync
+#### sync
 
 ```
 CloudFileManage sync <cloud-folder> <mirror-folder> [--apply] [--delete] [--max-delete=<n>|all]
@@ -179,7 +208,7 @@ CloudFileManage sync "$env:USERPROFILE\OneDrive" "E:\OneDrive mirror" --apply --
 
 Ctrl+C stops after the current file, and so does a missing drive or 10 failures in a row. Running the same command again carries on where it stopped.
 
-### Exit codes
+#### Exit codes
 
 | Code | Meaning |
 |---|---|
@@ -188,7 +217,7 @@ Ctrl+C stops after the current file, and so does a missing drive or 10 failures 
 | 2 | Wrong command line, or a folder doesn't exist. |
 | 3 | Safety stop: too many removals, the cloud folder looked empty, its provider wasn't connected, a drive was too full or gone, or too many files failed in a row. |
 
-## Things to know
+### Things to know
 
 - **Providers.** Any cloud app that keeps its files through the Windows Cloud Files API works, such as OneDrive and Dropbox. Apps that show their files on a virtual drive of their own instead (a separate drive letter) don't use placeholders, and their files appear as *not cloud files*.
 - **Dates.** Some cloud apps, especially photo libraries, give a file the date it was downloaded rather than the date it was made. If repeated syncs keep finding "changed" files whose size is the same, use `--size-only`.
@@ -196,7 +225,7 @@ Ctrl+C stops after the current file, and so does a missing drive or 10 failures 
 - **Paired files.** Some photo libraries store a moving photo as an image plus a short video. CloudFileManage copies both as separate files.
 - **Hidden and system files** (such as `desktop.ini`) are skipped. Directory links (junctions, symbolic links) in the mirror are not entered.
 
-## How it works
+### How it works
 
 - Each file's state is read from its attributes in the directory listing, which never downloads anything: *recall on data access* / *offline* means cloud-only; a reparse point without those means it is on this PC; *pinned* and *unpinned* are the *Always keep* and *Free up space* marks.
 - By default, Windows hides placeholders from programs that haven't opted in, so a downloaded placeholder looks like an ordinary file. CloudFileManage opts in with `RtlSetProcessPlaceholderCompatibilityMode`.
@@ -204,16 +233,28 @@ Ctrl+C stops after the current file, and so does a missing drive or 10 failures 
 - The provider's name, version and connection state come from `CfGetSyncRootInfoByPath`. The list of cloud folders comes from the sync roots Windows keeps in the registry (`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager`).
 - Freeing a file marks it unpinned (`CfSetPinState`) and then removes the local data at once (`CfDehydratePlaceholder`). If the cloud app refuses the immediate removal, the unpinned mark still makes it free the file shortly.
 
-## Project layout
+### Releases
 
-| Project | Contents |
-|---|---|
-| `CloudFileManage.Core` | Placeholder states and Cloud Files API calls (`CloudFiles`), cloud folders and providers (`SyncRoots`), scanning and status (`FileScanner`, `FolderStatus`), the sync plan and its safety rules (`SyncPlanner`, `SyncPreparer`) and its execution (`SyncRunner`). |
-| `CloudFileManage.Cli` | The `CloudFileManage` command. |
-| `CloudFileManage.Wpf` | The window (WPF). |
-| `tools/make-icon.ps1` | Renders the app icon (`CloudFileManage.Wpf/Assets`) from the same cloud shape the lists use: `pwsh -STA tools/make-icon.ps1`. |
-| `CloudFileManage.Tests` | xUnit tests: `dotnet test`. |
+Every push to `main` runs the tests, builds the app on GitHub Actions and publishes a new release, one patch version higher than the last (`.github/workflows/release.yml`). To push without releasing, add `[skip ci]` to the commit message. You can also start a release by hand from the repository's Actions tab, or run `CloudFileManage.Wpf\BuildRelease.ps1` locally. Add `-LocalOnly` to build without uploading.
 
-## License
+The repository must stay public, because the update check reads its releases without logging in.
 
-MIT, see [LICENSE](LICENSE).
+## Changelog
+
+See [CHANGELOG.md](https://github.com/kreaton/CloudFileManage/blob/changelog/CHANGELOG.md) for what changed in each release. It is rebuilt from the commit history after every release (`.github/workflows/changelog.yml`).
+
+## License & Authorship
+
+This project is distributed under the terms of the [MIT License](LICENSE).
+
+**AI authorship note:** Most of the source code in this repository was generated with AI coding agents (Claude Code), under my direction and review. Purely AI-generated material may not be eligible for copyright protection in some jurisdictions. To the extent any part of this project is protected by copyright, it is licensed under the MIT License, and the license's warranty and liability disclaimers apply to the project as a whole.
+
+<!-- notices:start -->
+### Independent development
+
+CloudFileManage is an independent, personal project developed by Per Hejndorf. It is not affiliated with, endorsed by or sponsored by Microsoft, Dropbox or any other cloud provider or rights holder. Product names and logos are trademarks of their respective owners and are used only to identify the services and tools the project works with.
+
+### Third-party notices and asset provenance
+
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists every third-party library and service the project uses, with version, licence, source and whether it was modified. It also records where the icons and images came from and how they are licensed.
+<!-- notices:end -->

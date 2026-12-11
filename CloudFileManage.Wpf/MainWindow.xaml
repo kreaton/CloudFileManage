@@ -4,6 +4,10 @@
         Title="CloudFileManage" Icon="Assets/CloudFileManage.ico" Width="1100" Height="780" MinWidth="820" MinHeight="560"
         WindowStartupLocation="CenterScreen" FontSize="13"
         Loaded="OnLoaded" Closing="OnClosing">
+    <Window.CommandBindings>
+        <!-- ApplicationCommands.Help comes with F1 as its key. -->
+        <CommandBinding Command="ApplicationCommands.Help" Executed="OnHelp" />
+    </Window.CommandBindings>
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -16,6 +20,14 @@
         <!-- Cloud folder -->
         <DockPanel Grid.Row="0" LastChildFill="True">
             <TextBlock DockPanel.Dock="Left" Text="Cloud folder:" VerticalAlignment="Center" Width="95" />
+            <Button DockPanel.Dock="Right" Click="OnAbout" ToolTip="About CloudFileManage and updates" MinWidth="0" Padding="8,4"
+                    AutomationProperties.Name="About CloudFileManage">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE946;" />
+            </Button>
+            <Button DockPanel.Dock="Right" Command="ApplicationCommands.Help" ToolTip="Help (F1)" MinWidth="0" Padding="8,4"
+                    AutomationProperties.Name="Help">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE897;" />
+            </Button>
             <Button DockPanel.Dock="Right" x:Name="ScanButton" Content="Scan" Click="OnScan"
                     ToolTip="List the files and their state. Downloads nothing." />
             <Button DockPanel.Dock="Right" Content="Browse…" Click="OnBrowseCloud" />

@@ -1,0 +1,79 @@
+<Window x:Class="CloudFileManage.Wpf.HelpWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CloudFileManage Help"
+        Icon="Assets/CloudFileManage.ico"
+        Width="640" Height="680" MinWidth="420" MinHeight="300"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Window.Resources>
+        <Style TargetType="Paragraph">
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+        <Style x:Key="H1" TargetType="Paragraph">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style x:Key="H2" TargetType="Paragraph">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,14,0,4" />
+        </Style>
+        <Style TargetType="List">
+            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="Padding" Value="20,0,0,0" />
+        </Style>
+        <Style TargetType="ListItem">
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Padding="16,10">
+            <Button Content="Close" IsCancel="True" MinWidth="96" HorizontalAlignment="Right" Click="OnClose" />
+        </Border>
+        <FlowDocumentScrollViewer VerticalScrollBarVisibility="Auto" IsToolBarVisible="False" Focusable="False">
+            <FlowDocument PagePadding="24,20,24,8" FontFamily="Segoe UI" FontSize="14" TextAlignment="Left">
+                <Paragraph Style="{StaticResource H1}">How CloudFileManage works</Paragraph>
+                <Paragraph>
+                    Cloud apps such as OneDrive and Dropbox keep their files on Windows as placeholders. A placeholder looks like a normal file,
+                    but its contents may be only in the cloud until you open it. CloudFileManage reads which files are where without downloading anything.
+                </Paragraph>
+
+                <Paragraph Style="{StaticResource H2}">Cloud folder</Paragraph>
+                <Paragraph>
+                    The list holds every cloud folder registered on this PC. You can also type or browse to any other folder.
+                    The first tile names the cloud app and says whether it is connected; it turns red when it isn't.
+                </Paragraph>
+
+                <Paragraph Style="{StaticResource H2}">Files</Paragraph>
+                <List>
+                    <ListItem><Paragraph>A <Bold>blue</Bold> cloud means the file is only in the cloud; a <Bold>red</Bold> cloud means it is downloaded to this PC. Hover over it for details.</Paragraph></ListItem>
+                    <ListItem><Paragraph>Filter by state, or by name with wildcards such as *.mov, *.mp4.</Paragraph></ListItem>
+                    <ListItem><Paragraph><Bold>Free selected</Bold> and <Bold>Free all shown</Bold> ask first, then remove the local copies and keep the cloud link, like Explorer's Free up space. Opening a freed file downloads it again. Files set to Always keep on this device are left alone.</Paragraph></ListItem>
+                </List>
+
+                <Paragraph Style="{StaticResource H2}">Copy to another folder</Paragraph>
+                <Paragraph>
+                    Keeps another folder (an external drive, a NAS, a backup folder) a one-way copy of the cloud folder.
+                    <Bold>Preview</Bold> shows the plan and changes nothing. <Bold>Start copying</Bold> asks first, then downloads each cloud-only file,
+                    copies it, checks its size and frees it again, so your own disk doesn't fill up. <Bold>Stop</Bold> stops after the current file;
+                    starting again carries on where it stopped.
+                </Paragraph>
+                <List>
+                    <ListItem><Paragraph><Bold>Remove mirror files no longer in the cloud</Bold> also tidies up the copy. Removed files are moved to .cloudfilemanage-trash in the copy, never deleted outright.</Paragraph></ListItem>
+                    <ListItem><Paragraph><Bold>Compare sizes only</Bold> ignores dates. Use it if your cloud app changes file dates when it downloads files again.</Paragraph></ListItem>
+                    <ListItem><Paragraph><Bold>Download at most</Bold> (5 GB by default) and <Bold>Copy at most</Bold> keep one run small.</Paragraph></ListItem>
+                </List>
+
+                <Paragraph Style="{StaticResource H2}">Safety</Paragraph>
+                <List>
+                    <ListItem><Paragraph>CloudFileManage never deletes, renames or writes files in the cloud folder. A delete there would delete the file from the cloud and all your devices.</Paragraph></ListItem>
+                    <ListItem><Paragraph>A copy stops before it starts if the cloud folder looks empty, if the cloud app isn't connected, or if more than 50 files would be removed.</Paragraph></ListItem>
+                    <ListItem><Paragraph>It stops cleanly if the target drive disappears or gets too full, or if 10 files in a row fail. Windows is kept awake while it copies.</Paragraph></ListItem>
+                    <ListItem><Paragraph>Each run writes a CSV log to %LOCALAPPDATA%\CloudFileManage\logs.</Paragraph></ListItem>
+                </List>
+            </FlowDocument>
+        </FlowDocumentScrollViewer>
+    </DockPanel>
+</Window>

@@ -20,10 +20,32 @@ public partial class MainWindow : Window
     private bool loaded;
     private bool busy;
 
+    private HelpWindow? help;
+
     public MainWindow()
     {
         InitializeComponent();
     }
+
+    // ------------------------------------------------------------ help and about
+
+    private void OnHelp(object sender, System.Windows.Input.ExecutedRoutedEventArgs e)
+    {
+        if (help is null)
+        {
+            help = new HelpWindow { Owner = this };
+            help.Closed += (_, _) => help = null;
+            help.Show();
+        }
+        else
+        {
+            if (help.WindowState == WindowState.Minimized)
+                help.WindowState = WindowState.Normal;
+            help.Activate();
+        }
+    }
+
+    private void OnAbout(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
 
     // ------------------------------------------------------------ start and close
 
