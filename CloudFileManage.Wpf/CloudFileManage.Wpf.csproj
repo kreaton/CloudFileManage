@@ -9,7 +9,7 @@
     <RootNamespace>CloudFileManage.Wpf</RootNamespace>
     <AssemblyName>CloudFileManage.Wpf</AssemblyName>
     <Version>1.0.0</Version>
-    <Product>CloudFileManage</Product>
+    <Product>Cloud File Manage</Product>
     <Authors>Per Hejndorf</Authors>
     <Copyright>Copyright © 2026 Per Hejndorf</Copyright>
     <ApplicationIcon>Assets\CloudFileManage.ico</ApplicationIcon>

@@ -1,7 +1,7 @@
 <Window x:Class="CloudFileManage.Wpf.HelpWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="CloudFileManage Help"
+        Title="Cloud File Manage Help"
         Icon="Assets/CloudFileManage.ico"
         Width="640" Height="680" MinWidth="420" MinHeight="300"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
@@ -34,10 +34,10 @@
         </Border>
         <FlowDocumentScrollViewer VerticalScrollBarVisibility="Auto" IsToolBarVisible="False" Focusable="False">
             <FlowDocument PagePadding="24,20,24,8" FontFamily="Segoe UI" FontSize="14" TextAlignment="Left">
-                <Paragraph Style="{StaticResource H1}">How CloudFileManage works</Paragraph>
+                <Paragraph Style="{StaticResource H1}">How Cloud File Manage works</Paragraph>
                 <Paragraph>
                     Cloud apps such as OneDrive and Dropbox keep their files on Windows as placeholders. A placeholder looks like a normal file,
-                    but its contents may be only in the cloud until you open it. CloudFileManage reads which files are where without downloading anything.
+                    but its contents may be only in the cloud until you open it. Cloud File Manage reads which files are where without downloading anything.
                 </Paragraph>
 
                 <Paragraph Style="{StaticResource H2}">Cloud folder</Paragraph>
@@ -68,7 +68,7 @@
 
                 <Paragraph Style="{StaticResource H2}">Safety</Paragraph>
                 <List>
-                    <ListItem><Paragraph>CloudFileManage never deletes, renames or writes files in the cloud folder. A delete there would delete the file from the cloud and all your devices.</Paragraph></ListItem>
+                    <ListItem><Paragraph>Cloud File Manage never deletes, renames or writes files in the cloud folder. A delete there would delete the file from the cloud and all your devices.</Paragraph></ListItem>
                     <ListItem><Paragraph>A copy stops before it starts if the cloud folder looks empty, if the cloud app isn't connected, or if more than 50 files would be removed.</Paragraph></ListItem>
                     <ListItem><Paragraph>It stops cleanly if the target drive disappears or gets too full, or if 10 files in a row fail. Windows is kept awake while it copies.</Paragraph></ListItem>
                     <ListItem><Paragraph>Each run writes a CSV log to %LOCALAPPDATA%\CloudFileManage\logs.</Paragraph></ListItem>

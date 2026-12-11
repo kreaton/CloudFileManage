@@ -1,7 +1,7 @@
 <Window x:Class="CloudFileManage.Wpf.AboutWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="About CloudFileManage"
+        Title="About Cloud File Manage"
         Icon="Assets/CloudFileManage.ico"
         SizeToContent="WidthAndHeight" ResizeMode="NoResize" FontSize="13"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
@@ -10,7 +10,7 @@
             <Image x:Name="AppIcon" Width="64" Height="64" VerticalAlignment="Top"
                    RenderOptions.BitmapScalingMode="HighQuality" />
             <StackPanel Margin="18,2,0,0" VerticalAlignment="Center">
-                <TextBlock Text="CloudFileManage" FontSize="22" FontWeight="SemiBold" />
+                <TextBlock Text="Cloud File Manage" FontSize="22" FontWeight="SemiBold" />
                 <TextBlock x:Name="VersionText" Margin="0,2,0,0" Foreground="#606060" />
             </StackPanel>
         </StackPanel>
