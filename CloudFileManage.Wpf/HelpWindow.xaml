@@ -62,6 +62,8 @@
                 </Paragraph>
                 <List>
                     <ListItem><Paragraph><Bold>Remove mirror files no longer in the cloud</Bold> also tidies up the copy. Removed files are moved to .cloudfilemanage-trash in the copy, never deleted outright.</Paragraph></ListItem>
+                    <ListItem><Paragraph><Bold>Copy only new files</Bold> copies only files the copy doesn't have yet. Files already in the copy are never overwritten, even if they changed in the cloud.</Paragraph></ListItem>
+                    <ListItem><Paragraph><Bold>Copy only files already on this PC</Bold> skips cloud-only files, so nothing is downloaded. They are not treated as removed from the cloud.</Paragraph></ListItem>
                     <ListItem><Paragraph><Bold>Compare sizes only</Bold> ignores dates. Use it if your cloud app changes file dates when it downloads files again.</Paragraph></ListItem>
                     <ListItem><Paragraph><Bold>Download at most</Bold> (5 GB by default) and <Bold>Copy at most</Bold> keep one run small.</Paragraph></ListItem>
                 </List>

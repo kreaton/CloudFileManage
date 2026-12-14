@@ -9,6 +9,12 @@ public sealed record SyncSettings
     public IReadOnlyList<string> Patterns { get; init; } = [];
     public bool SizeOnly { get; init; }
 
+    /// <summary>Copy only files the mirror doesn't have yet; never overwrite a file already in the mirror.</summary>
+    public bool NewOnly { get; init; }
+
+    /// <summary>Copy only files already downloaded to this PC; cloud-only files are skipped, so nothing is downloaded.</summary>
+    public bool DownloadedOnly { get; init; }
+
     /// <summary>Remove mirror files that are no longer in the cloud folder (they go to the mirror's trash).</summary>
     public bool Delete { get; init; }
 
@@ -44,6 +50,9 @@ public sealed record PreparedSync(
     bool DeleteBlocked,
     string? SafetyStop)
 {
+    /// <summary>Files that would be copied but are skipped because they are cloud-only and only downloaded files are wanted.</summary>
+    public int SkippedCloudOnly { get; init; }
+
     /// <summary>Whether this run removes files from the mirror.</summary>
     public bool WillDelete => Settings.Delete && !DeleteBlocked && SafetyStop is null;
 
@@ -103,7 +112,7 @@ public static class SyncPreparer
         var source = sourceFiles.Where(f => FileFilter.MatchesAny(settings.Patterns, f)).ToList();
         var mirror = mirrorFiles.Where(f => FileFilter.MatchesAny(settings.Patterns, f)).ToList();
         var placeholders = source.Count(f => f.State != FileState.NotCloudFile);
-        var plan = SyncPlanner.Plan(source, mirror, new SyncCompareOptions(CompareDates: !settings.SizeOnly));
+        var plan = SyncPlanner.Plan(source, mirror, new SyncCompareOptions(CompareDates: !settings.SizeOnly, NewOnly: settings.NewOnly));
 
         // Safety: an empty or unreadable cloud folder would otherwise look like "everything was deleted".
         string? safetyStop = null;
@@ -121,8 +130,13 @@ public static class SyncPreparer
                          + "files cannot be downloaded and the folder listing may be out of date. Start its app first.";
         }
 
-        var copies = settings.Limit is { } limit ? plan.Copies.Take(limit).ToList() : plan.Copies.ToList();
-        var leftByLimit = plan.Copies.Count - copies.Count;
+        // Skip cloud-only files here, not in the scan: left out of the scan they would look deleted from the cloud,
+        // and --delete would remove their copies from the mirror.
+        var wanted = settings.DownloadedOnly ? plan.Copies.Where(c => !c.Source!.IsCloudOnly).ToList() : plan.Copies.ToList();
+        var skippedCloudOnly = plan.Copies.Count - wanted.Count;
+
+        var copies = settings.Limit is { } limit ? wanted.Take(limit).ToList() : wanted;
+        var leftByLimit = wanted.Count - copies.Count;
 
         var leftByCap = 0;
         if (settings.MaxDownload is { } cap)
@@ -161,7 +175,10 @@ public static class SyncPreparer
             leftByLimit,
             leftByCap,
             deleteBlocked,
-            safetyStop);
+            safetyStop)
+        {
+            SkippedCloudOnly = skippedCloudOnly,
+        };
     }
 
     private static bool IsSameOrInside(string path, string folder) =>

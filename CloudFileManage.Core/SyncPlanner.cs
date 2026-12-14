@@ -26,7 +26,8 @@ public sealed record SyncPlan(IReadOnlyList<SyncItem> Copies, IReadOnlyList<Sync
     public long BytesToDownload => Copies.Where(c => c.Source!.IsCloudOnly).Sum(c => c.Length);
 }
 
-public sealed record SyncCompareOptions(bool CompareDates = true, TimeSpan? DateTolerance = null)
+/// <param name="NewOnly">Copy only files the mirror doesn't have yet; files already there are left as they are, even if changed.</param>
+public sealed record SyncCompareOptions(bool CompareDates = true, TimeSpan? DateTolerance = null, bool NewOnly = false)
 {
     /// <summary>Default 2 seconds, so FAT and exFAT drives (2-second timestamps) compare equal.</summary>
     public TimeSpan Tolerance => DateTolerance ?? TimeSpan.FromSeconds(2);
@@ -53,6 +54,10 @@ public static class SyncPlanner
             if (!mirrorByPath.TryGetValue(entry.RelativePath, out var existing))
             {
                 copies.Add(new SyncItem(SyncAction.Add, entry.RelativePath, entry, null, "new"));
+            }
+            else if (options.NewOnly)
+            {
+                unchanged++;
             }
             else if (existing.Length != entry.Length)
             {

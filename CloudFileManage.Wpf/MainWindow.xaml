@@ -149,6 +149,10 @@
                             <CheckBox x:Name="FreeAfterCopyBox" Content="Free downloaded files again after copying them" IsChecked="True"
                                       Click="OnSyncOptionChanged"
                                       ToolTip="Keeps the cloud folder from filling your disk: each cloud-only file is downloaded, copied, then freed." />
+                            <CheckBox x:Name="NewOnlyBox" Content="Copy only new files (never overwrite)" Click="OnNewOnlyChanged"
+                                      ToolTip="Copy only files that aren't in the mirror yet. Files already there are left alone, even if they changed in the cloud." />
+                            <CheckBox x:Name="DownloadedOnlyBox" Content="Copy only files already on this PC" Click="OnSyncOptionChanged"
+                                      ToolTip="Skip cloud-only files, so nothing is downloaded. They are copied by a later run once they are on this PC." />
                             <CheckBox x:Name="SizeOnlyBox" Content="Compare sizes only (ignore dates)" Click="OnSyncOptionChanged"
                                       ToolTip="Use this if your cloud app changes file dates, which would make unchanged files look changed." />
                             <StackPanel Orientation="Horizontal">

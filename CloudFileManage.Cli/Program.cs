@@ -254,6 +254,8 @@ int Sync(CommandLine cl)
             : throw new UsageException("Name the mirror folder: CloudFileManage sync <cloud-folder> <mirror-folder>"),
         Delete = cl.Flag("delete"),
         SizeOnly = cl.Flag("size-only"),
+        NewOnly = cl.Flag("new-only"),
+        DownloadedOnly = cl.Flag("downloaded-only"),
         KeepLocal = cl.Flag("keep-local"),
         Recursive = !cl.Flag("no-recursive"),
         SkipProviderCheck = cl.Flag("skip-provider-check"),
@@ -291,6 +293,11 @@ int Sync(CommandLine cl)
     if (prepared.LeftByLimit > 0)
     {
         Console.WriteLine($"  --limit={settings.Limit}: {prepared.LeftByLimit:N0} more copies are left for a later run.");
+    }
+
+    if (prepared.SkippedCloudOnly > 0)
+    {
+        Console.WriteLine($"  --downloaded-only: {prepared.SkippedCloudOnly:N0} cloud-only files are skipped.");
     }
 
     if (prepared.LeftByDownloadCap > 0)
@@ -481,10 +488,12 @@ static void PrintHelp()
             Remove local copies and keep only the cloud link ("Free up space").
 
         CloudFileManage sync <cloud-folder> <mirror-folder> [--apply] [--delete] [--max-delete=<n>|all]
-                             [--pattern=*.jpg,*.heic] [--size-only] [--limit=<n>] [--max-download=<size>|all]
-                             [--keep-local] [--min-free=<size>] [--list] [--log=<file.csv>]
-                             [--no-recursive] [--skip-provider-check]
+                             [--pattern=*.jpg,*.heic] [--size-only] [--new-only] [--downloaded-only]
+                             [--limit=<n>] [--max-download=<size>|all] [--keep-local] [--min-free=<size>]
+                             [--list] [--log=<file.csv>] [--no-recursive] [--skip-provider-check]
             Copy new and changed files to the mirror, downloading cloud-only files and freeing them again.
+            --new-only copies only files the mirror doesn't have yet and never overwrites one.
+            --downloaded-only skips cloud-only files, so nothing is downloaded.
 
         Nothing is changed without --apply. See README.md for details.
         Exit codes: 0 done, 1 some files failed, 2 usage error, 3 safety stop.

@@ -58,6 +58,9 @@ public partial class MainWindow : Window
         MirrorFolderBox.Text = settings.MirrorFolder ?? "";
         FreeAfterCopyBox.IsChecked = settings.FreeAfterCopy;
         SizeOnlyBox.IsChecked = settings.SizeOnly;
+        NewOnlyBox.IsChecked = settings.NewOnly;
+        DownloadedOnlyBox.IsChecked = settings.DownloadedOnly;
+        SizeOnlyBox.IsEnabled = !settings.NewOnly;
         DeleteBox.IsChecked = settings.Delete;
         MaxDeleteBox.Text = settings.MaxDelete.ToString(CultureInfo.InvariantCulture);
         PatternBox.Text = settings.Pattern;
@@ -292,6 +295,13 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnNewOnlyChanged(object sender, RoutedEventArgs e)
+    {
+        // Comparing sizes or dates only matters for files already in the mirror, which "new only" skips.
+        SizeOnlyBox.IsEnabled = NewOnlyBox.IsChecked != true;
+        OnSyncOptionChanged(sender, e);
+    }
+
     private void OnSyncOptionChanged(object sender, RoutedEventArgs e)
     {
         if (loaded && !busy && PlanGrid.ItemsSource is not null)
@@ -493,6 +503,11 @@ public partial class MainWindow : Window
             text += $" {prepared.LeftByDownloadCap + prepared.LeftByLimit:N0} more are left for later runs.";
         }
 
+        if (prepared.SkippedCloudOnly > 0)
+        {
+            text += $" {prepared.SkippedCloudOnly:N0} cloud-only files are skipped (not on this PC).";
+        }
+
         if (plan.Deletes.Count > 0)
         {
             text += prepared.WillDelete ? $" {plan.Deletes.Count:N0} mirror files go to the trash."
@@ -555,6 +570,8 @@ public partial class MainWindow : Window
             MirrorRoot = Path.GetFullPath(mirror),
             KeepLocal = FreeAfterCopyBox.IsChecked != true,
             SizeOnly = SizeOnlyBox.IsChecked == true,
+            NewOnly = NewOnlyBox.IsChecked == true,
+            DownloadedOnly = DownloadedOnlyBox.IsChecked == true,
             Delete = DeleteBox.IsChecked == true,
             MaxDelete = maxDelete,
             Patterns = FileFilter.ParsePatterns(PatternBox.Text),
@@ -605,6 +622,8 @@ public partial class MainWindow : Window
         settings.MirrorFolder = MirrorFolderBox.Text.Trim();
         settings.FreeAfterCopy = FreeAfterCopyBox.IsChecked == true;
         settings.SizeOnly = SizeOnlyBox.IsChecked == true;
+        settings.NewOnly = NewOnlyBox.IsChecked == true;
+        settings.DownloadedOnly = DownloadedOnlyBox.IsChecked == true;
         settings.Delete = DeleteBox.IsChecked == true;
         settings.MaxDelete = int.TryParse(MaxDeleteBox.Text, out var maxDelete) ? maxDelete : 50;
         settings.Pattern = PatternBox.Text;

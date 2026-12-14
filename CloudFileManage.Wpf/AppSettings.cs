@@ -15,6 +15,8 @@ public sealed class AppSettings
     public string? MirrorFolder { get; set; }
     public bool FreeAfterCopy { get; set; } = true;
     public bool SizeOnly { get; set; }
+    public bool NewOnly { get; set; }
+    public bool DownloadedOnly { get; set; }
     public bool Delete { get; set; }
     public int MaxDelete { get; set; } = 50;
     public string Pattern { get; set; } = "";

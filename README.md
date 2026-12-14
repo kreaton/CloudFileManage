@@ -157,9 +157,9 @@ CloudFileManage free "$env:USERPROFILE\OneDrive" --pattern=*.mov,*.mp4 --min-siz
 
 ```
 CloudFileManage sync <cloud-folder> <mirror-folder> [--apply] [--delete] [--max-delete=<n>|all]
-                     [--pattern=*.jpg,*.heic] [--size-only] [--limit=<n>] [--max-download=<size>|all]
-                     [--keep-local] [--min-free=<size>] [--list] [--log=<file.csv>]
-                     [--no-recursive] [--skip-provider-check]
+                     [--pattern=*.jpg,*.heic] [--size-only] [--new-only] [--downloaded-only]
+                     [--limit=<n>] [--max-download=<size>|all] [--keep-local] [--min-free=<size>]
+                     [--list] [--log=<file.csv>] [--no-recursive] [--skip-provider-check]
 ```
 
 Files are matched by their path relative to each folder (ignoring letter case). A file is copied if it isn't in the mirror yet, or if its size or its last-changed date differs (by more than 2 seconds). The copy gets the original's dates, so the next run sees it as unchanged.
@@ -179,6 +179,8 @@ Before each file, CloudFileManage checks that the drives have room for it plus a
 | `--max-delete=<n>` | If more than this many files would be removed, remove none and stop with exit code 3. Default 50. `all` turns the check off; use it only once you have checked the plan. |
 | `--pattern=<list>` | Only sync files whose name matches one of these wildcards. Files outside the pattern are ignored on both sides, so `--delete` never touches them. |
 | `--size-only` | Compare only sizes, not dates. Use this if your cloud app changes file dates when it downloads files again, which would otherwise make every file look changed. |
+| `--new-only` | Copy only files the mirror doesn't have yet. A file already in the mirror is never overwritten, even if it changed in the cloud. |
+| `--downloaded-only` | Copy only files already downloaded to this PC; cloud-only files are skipped, so nothing is downloaded. Skipped files are not treated as removed from the cloud, so `--delete` leaves their mirror copies alone. |
 | `--limit=<n>` | Copy at most this many files in this run. Good for a first try. |
 | `--max-download=<size>` | Download at most this much from the cloud in this run; the rest waits for a later run. Default `5GB`. `all` lifts the cap. Files already on this PC don't count. |
 | `--keep-local` | Don't free downloaded files after copying them. |

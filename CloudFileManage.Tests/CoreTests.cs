@@ -50,6 +50,16 @@ public class SyncPlannerTests
     }
 
     [Fact]
+    public void NewOnly_CopiesOnlyFilesMissingFromTheMirror()
+    {
+        var plan = SyncPlanner.Plan([E("new", 1), E("changed", 2)], [E("changed", 1)], new SyncCompareOptions(NewOnly: true));
+        var copy = Assert.Single(plan.Copies);
+        Assert.Equal(SyncAction.Add, copy.Action);
+        Assert.Equal("new", copy.RelativePath);
+        Assert.Equal(1, plan.Unchanged);
+    }
+
+    [Fact]
     public void Bytes_to_download_counts_only_cloud_only_files()
     {
         var cloud = (FileAttributes)(CloudAttributes.RecallOnDataAccess | CloudAttributes.Offline) | FileAttributes.ReparsePoint;
@@ -239,6 +249,20 @@ public class SyncPreparerTests
         Assert.Equal(["a", "c", "d"], prepared.Copies.Select(c => c.RelativePath));
         Assert.Equal(1, prepared.LeftByDownloadCap);
         Assert.Equal(90, prepared.BytesToDownload);
+    }
+
+    [Fact]
+    public void Downloaded_only_skips_cloud_only_files_without_deleting_their_mirror_copies()
+    {
+        FileEntry[] source = [E("cloud", 60, CloudOnly), E("local", 50), E("kept", 10, CloudOnly)];
+        FileEntry[] mirror = [E("kept", 10)];
+
+        var prepared = SyncPreparer.Prepare(S(s => s with { DownloadedOnly = true, Delete = true }), source, mirror, Connected);
+
+        Assert.Equal(["local"], prepared.Copies.Select(c => c.RelativePath));
+        Assert.Equal(1, prepared.SkippedCloudOnly);
+        Assert.Empty(prepared.Plan.Deletes);
+        Assert.Equal(0, prepared.BytesToDownload);
     }
 
     [Fact]
